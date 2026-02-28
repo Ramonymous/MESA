@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bunx drizzle-kit push:*)",
+      "Bash(find D:\\\\DEVELOPMENT\\\\APPS\\\\mesa\\\\src\\\\routes\\\\\\(app\\)\\\\planner:*)",
+      "Bash(tail:*)",
+      "Bash(grep:*)",
+      "Bash(grep ERROR\\\\|COMPLETED:*)",
+      "Bash(grep a11y_label_has_associated_control:*)",
+      "Bash(head:*)"
+    ]
+  }
+}
