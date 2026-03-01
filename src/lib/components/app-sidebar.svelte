@@ -15,7 +15,8 @@
 		PackageOpen,
 		ArrowLeftRight,
 		Sun,
-		Moon
+		Moon,
+		GitMerge
 	} from '@lucide/svelte';
 	import { toggleMode, mode } from 'mode-watcher';
 
@@ -38,63 +39,54 @@
 				{ title: 'Products', url: '/admin/products', icon: Package },
 				{ title: 'Bill of Materials', url: '/admin/bom', icon: FileText },
 				{ title: 'Users', url: '/admin/users', icon: Users },
-				{ title: 'Traceability', url: '/admin/traceability', icon: ArrowLeftRight }
-			],
+				],
 			Planner: [
 				{ title: 'Work Orders', url: '/planner/work-orders', icon: ClipboardList },
-				{ title: 'Traceability', url: '/admin/traceability', icon: ArrowLeftRight }
-			],
+				],
 			MPC: [
 				{ title: 'Raw Material Stock', url: '/mpc/stock', icon: Boxes },
 				{ title: 'Receive Material', url: '/mpc/receive', icon: ScanLine },
 				{ title: 'Issue Material', url: '/mpc/issues', icon: ArrowLeftRight },
-				{ title: 'Traceability', url: '/admin/traceability', icon: ArrowLeftRight }
-			],
+				],
 			Stamping: [
 				{ title: 'Work Orders', url: '/stamping/work-orders', icon: ClipboardList },
 				{ title: 'Output History', url: '/stamping/outputs', icon: FileText },
 				{ title: 'Repairs', url: '/stamping/repairs', icon: Settings },
-				{ title: 'Traceability', url: '/admin/traceability', icon: ArrowLeftRight }
-			],
+				],
 			Inventory: [
 				{ title: 'Scan Receipt', url: '/inventory/scan', icon: ScanLine },
 				{ title: 'LINE Store', url: '/inventory/store', icon: Boxes },
 				{ title: 'Issue to WO', url: '/inventory/issues', icon: ArrowLeftRight },
-				{ title: 'Traceability', url: '/admin/traceability', icon: ArrowLeftRight }
-			],
+				],
 			Delivery: [
 				{ title: 'PC Store', url: '/delivery/store', icon: PackageOpen },
 				{ title: 'Split Labels', url: '/delivery/split', icon: ArrowLeftRight },
+				{ title: 'Merge Labels', url: '/delivery/merge', icon: GitMerge },
 				{ title: 'Shipments', url: '/delivery/shipments', icon: Truck },
-				{ title: 'Traceability', url: '/admin/traceability', icon: ArrowLeftRight }
-			]
+				]
 		},
 		PLANNER: [
 			{ title: 'Work Orders', url: '/planner/work-orders', icon: ClipboardList },
-			{ title: 'Traceability', url: '/admin/traceability', icon: ArrowLeftRight }
 		],
 		MPC: [
 			{ title: 'Receive Material', url: '/mpc/receive', icon: ScanLine },
 			{ title: 'Raw Material Stock', url: '/mpc/stock', icon: Boxes },
 			{ title: 'Issue Material', url: '/mpc/issues', icon: ArrowLeftRight },
-			{ title: 'Traceability', url: '/admin/traceability', icon: ArrowLeftRight }
 		],
 		STAMPING: [
 			{ title: 'Work Orders', url: '/stamping/work-orders', icon: ClipboardList },
 			{ title: 'Repairs', url: '/stamping/repairs', icon: Settings },
-			{ title: 'Traceability', url: '/admin/traceability', icon: ArrowLeftRight }
 		],
 		INVENTORY: [
 			{ title: 'Scan Receipt', url: '/inventory/scan', icon: ScanLine },
 			{ title: 'LINE Store', url: '/inventory/store', icon: Boxes },
 			{ title: 'Issue to WO', url: '/inventory/issues', icon: ArrowLeftRight },
-			{ title: 'Traceability', url: '/admin/traceability', icon: ArrowLeftRight }
 		],
 		DELIVERY: [
 			{ title: 'PC Store', url: '/delivery/store', icon: PackageOpen },
 			{ title: 'Split Labels', url: '/delivery/split', icon: ArrowLeftRight },
+			{ title: 'Merge Labels', url: '/delivery/merge', icon: GitMerge },
 			{ title: 'Shipments', url: '/delivery/shipments', icon: Truck },
-			{ title: 'Traceability', url: '/admin/traceability', icon: ArrowLeftRight }
 		]
 	};
 
@@ -152,6 +144,12 @@
 							<Sidebar.MenuButton isActive={currentPath === '/'}>
 								<LayoutDashboard class="mr-2 h-4 w-4" />
 								Dashboard
+							</Sidebar.MenuButton>
+						</a>
+						<a href="/traceability" class="w-full">
+							<Sidebar.MenuButton isActive={currentPath.startsWith('/traceability')}>
+								<ArrowLeftRight class="mr-2 h-4 w-4" />
+								Traceability
 							</Sidebar.MenuButton>
 						</a>
 					</Sidebar.MenuItem>

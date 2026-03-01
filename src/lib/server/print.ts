@@ -9,6 +9,7 @@ export type LotLabelData = {
     quantity: number;
     unit?: string;
     specs?: string;
+    shift?: string;
     supplier?: string;
     received_date?: string;
 };
@@ -159,7 +160,7 @@ async function drawFrame(doc: jsPDF, opts: {
     doc.setFontSize(7.5);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(...C.white);
-    doc.text('\u25C8 MESA', MARGIN, HEADER_TOP + 7);
+    doc.text('MESA', MARGIN, HEADER_TOP + 7);
 
     doc.setFontSize(5);
     doc.setFont('helvetica', 'bold');
@@ -215,6 +216,7 @@ export async function generateLotLabel(data: LotLabelData): Promise<jsPDF> {
 
     // ── Details zone ─────────────────────────────────────────────────────────
     let y = DETAILS_TOP + 5;
+    const isFinishGoods = data.category === 'FINISH_GOODS';
 
     // Baris 1: PRODUCT (kiri) + QUANTITY (kanan)
     fieldLabel(doc, 'PRODUCT', COL1_X, y);
@@ -240,9 +242,9 @@ export async function generateLotLabel(data: LotLabelData): Promise<jsPDF> {
     hRule(doc, yGaris1);
     y = yGaris1 + ROW_POST_GAP;
 
-    // Baris 2: CATEGORY (kiri) + RECEIVED (kanan)
+    // Baris 2: CATEGORY + date label (RECEIVED or PRODUCTION DATE)
     fieldLabel(doc, 'CATEGORY', COL1_X, y);
-    fieldLabel(doc, 'RECEIVED', COL2_X, y);
+    fieldLabel(doc, isFinishGoods ? 'PRODUCTION DATE' : 'RECEIVED', COL2_X, y);
 
     const yValue2 = y + ROW_LABEL_H + 1;
     fieldValue(doc, formatCategoryDisplay(data.category), COL1_X, yValue2, {
@@ -274,8 +276,16 @@ export async function generateLotLabel(data: LotLabelData): Promise<jsPDF> {
         y = yGaris3 + ROW_POST_GAP;
     }
 
-    // Baris 4: SPECS (full width, muted)
-    if (data.specs) {
+    // Baris 4: SHIFT for finish goods, otherwise SPECS
+    if (isFinishGoods && data.shift) {
+        fieldLabel(doc, 'SHIFT', COL1_X, y);
+        const yValue4 = y + ROW_LABEL_H + 1;
+        fieldValue(doc, data.shift, COL1_X, yValue4, {
+            size: 7,
+            bold: true,
+            maxWidth: FULL_W,
+        });
+    } else if (data.specs) {
         fieldLabel(doc, 'SPECS', COL1_X, y);
         const yValue4 = y + ROW_LABEL_H + 1;
         fieldValue(doc, data.specs, COL1_X, yValue4, {
@@ -283,10 +293,6 @@ export async function generateLotLabel(data: LotLabelData): Promise<jsPDF> {
             color: C.grayMuted,
             maxWidth: FULL_W,
         });
-        // Tidak perlu garis setelah baris terakhir
-        // const yGaris4 = yValue4 + ROW_VALUE_H + ROW_GAP;
-        // hRule(doc, yGaris4);
-        // y = yGaris4 + ROW_POST_GAP;
     }
 
     return doc;

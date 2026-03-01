@@ -62,7 +62,6 @@
 	$effect(() => {
 		if (form?.success && form?.newLots) {
 			newLotIds = form.newLots.map((l: any) => l.id);
-			toast.success(`Received ${form.newLots.length} lot(s) successfully`);
 		}
 	});
 
@@ -95,7 +94,11 @@
 		action="?/receive"
 		use:enhance={() => {
 			return async ({ result, update }) => {
-				if (result.type === 'success' && form?.success) {
+				if (result.type === 'success') {
+					const successData = result.data as { success?: boolean; newLots?: any[] };
+					if (successData?.newLots) {
+						toast.success(`Received ${successData.newLots.length} lot(s) successfully`);
+					}
 					rows = [{ product_id: '', qty: 1, supplier_lot_number: '' }];
 				}
 				await update();

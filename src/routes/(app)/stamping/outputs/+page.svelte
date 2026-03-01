@@ -3,12 +3,18 @@
 	import StatusBadge from '$lib/components/status-badge.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
+	import * as AlertDialog from '$lib/components/ui/alert-dialog';
+	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
-	import { ClipboardList, Search, CheckCircle, AlertTriangle, XCircle } from '@lucide/svelte';
+	import { ClipboardList, Search, CheckCircle, AlertTriangle, XCircle, Printer } from '@lucide/svelte';
+	import { printLot } from '$lib/utils/print';
+	import { toast } from 'svelte-sonner';
 
 	let { data } = $props();
 
 	let searchQuery = $state('');
+	let printError = $state<string | null>(null);
+	let showPrintError = $state(false);
 
 	const filtered = $derived(
 		searchQuery
@@ -28,6 +34,16 @@
 		data.outputs.reduce((s: number, o: any) => s + o.quantity_repair, 0)
 	);
 	const totalNg = $derived(data.outputs.reduce((s: number, o: any) => s + o.quantity_ng, 0));
+
+	async function handlePrintLot(lotId: number) {
+		const result = await printLot(lotId);
+		if (result.success) {
+			toast.success('Print job sent');
+		} else {
+			printError = result.error ?? 'Failed to print';
+			showPrintError = true;
+		}
+	}
 </script>
 
 <PageHeader breadcrumbs={[{ label: 'Stamping' }, { label: 'Output History' }]} />
@@ -95,6 +111,7 @@
 						<Table.Head class="text-right">OK</Table.Head>
 						<Table.Head class="text-right">Repair</Table.Head>
 						<Table.Head class="text-right">NG</Table.Head>
+						<Table.Head class="w-10"></Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
@@ -122,10 +139,17 @@
 							<Table.Cell class="text-right text-red-600">
 								{out.quantity_ng.toLocaleString()}
 							</Table.Cell>
+							<Table.Cell>
+								{#if out.lot_id}
+									<Button variant="ghost" size="icon" onclick={() => handlePrintLot(out.lot_id)}>
+										<Printer class="h-4 w-4" />
+									</Button>
+								{/if}
+							</Table.Cell>
 						</Table.Row>
 					{:else}
 						<Table.Row>
-							<Table.Cell colspan={9} class="h-24 text-center">
+							<Table.Cell colspan={10} class="h-24 text-center">
 								<div class="flex flex-col items-center gap-2 text-muted-foreground">
 									<ClipboardList class="h-8 w-8 opacity-40" />
 									<p>No outputs recorded yet.</p>
@@ -137,4 +161,16 @@
 			</Table.Root>
 		</Card.Content>
 	</Card.Root>
+
+	<AlertDialog.Root open={showPrintError} onOpenChange={(open) => (showPrintError = open)}>
+		<AlertDialog.Content>
+			<AlertDialog.Header>
+				<AlertDialog.Title>Cannot Print</AlertDialog.Title>
+				<AlertDialog.Description>{printError}</AlertDialog.Description>
+			</AlertDialog.Header>
+			<AlertDialog.Footer>
+				<AlertDialog.Action onclick={() => (showPrintError = false)}>OK</AlertDialog.Action>
+			</AlertDialog.Footer>
+		</AlertDialog.Content>
+	</AlertDialog.Root>
 </div>

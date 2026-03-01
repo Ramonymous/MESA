@@ -16,7 +16,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			confirmed_at: inventories.confirmed_at,
 			lot_number: product_lots.lot_number,
 			product_code: products.code,
-			product_lot_id: inventories.product_lot_id
+			product_lot_id: inventories.product_lot_id,
+			meta_data: products.meta_data
 		})
 		.from(inventories)
 		.innerJoin(product_lots, eq(inventories.product_lot_id, product_lots.id))

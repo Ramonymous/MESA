@@ -25,8 +25,11 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		.innerJoin(products, eq(product_lots.product_id, products.id))
 		.where(eq(shipment_items.shipment_id, id));
 
-	// Available PC_STORE ACTIVE lots
-	const availableLots = await db
+	// Get IDs of lots already in this shipment
+	const usedLotIds = items.map(item => item.product_lot_id).filter(Boolean);
+
+	// Available PC_STORE ACTIVE lots (excluding already added ones)
+	const allActiveLots = await db
 		.select({
 			id: product_lots.id,
 			lot_number: product_lots.lot_number,
@@ -37,6 +40,9 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		.innerJoin(product_lots, eq(inventories.product_lot_id, product_lots.id))
 		.innerJoin(products, eq(product_lots.product_id, products.id))
 		.where(and(eq(inventories.store, 'PC_STORE'), eq(inventories.status, 'ACTIVE')));
+
+	// Filter out lots already in shipment
+	const availableLots = allActiveLots.filter(lot => !usedLotIds.includes(lot.id));
 
 	return { shipment, items, availableLots };
 };

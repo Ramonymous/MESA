@@ -48,6 +48,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const outputsRaw = await db
 		.select({
 			id: work_order_outputs.id,
+			lot_id: product_lots.id,
 			shift: work_order_outputs.shift,
 			quantity_ok: work_order_outputs.quantity_ok,
 			quantity_repair: work_order_outputs.quantity_repair,
@@ -58,6 +59,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			product_code: products.code
 		})
 		.from(work_order_outputs)
+		.leftJoin(product_lots, eq(product_lots.work_order_output_id, work_order_outputs.id))
 		.leftJoin(products, eq(work_order_outputs.product_id, products.id))
 		.where(eq(work_order_outputs.work_order_id, id));
 
@@ -126,6 +128,7 @@ export const actions: Actions = {
 		const mm = String(today.getMonth() + 1).padStart(2, '0');
 		const dd = String(today.getDate()).padStart(2, '0');
 		const dateStr = today.toISOString().slice(0, 10);
+		const newLots: { id: number }[] = [];
 
 		await db.transaction(async (tx) => {
 			if (isSeparating && wo.group_id) {
@@ -142,7 +145,7 @@ export const actions: Actions = {
 
 					if (qtyOk + qtyRepair + qtyNg === 0) continue;
 
-					const lotPrefix = `LOT-${gp.code}-${yy}${mm}${dd}-`;
+					const lotPrefix = `LOT-PROD-${yy}${mm}${dd}-`;
 					const existing = await tx
 						.select({ lot_number: product_lots.lot_number })
 						.from(product_lots)
@@ -167,7 +170,9 @@ export const actions: Actions = {
 						.returning({ id: work_order_outputs.id });
 
 					if (qtyOk > 0) {
-						await tx.insert(product_lots).values({
+						const [newLot] = await tx
+							.insert(product_lots)
+							.values({
 							product_id: gp.id,
 							lot_number,
 							quantity: qtyOk,
@@ -175,7 +180,9 @@ export const actions: Actions = {
 							received_date: dateStr,
 							work_order_output_id: output.id,
 							is_active: 1
-						});
+							})
+							.returning({ id: product_lots.id });
+						newLots.push(newLot);
 					}
 
 					if (qtyRepair > 0) {
@@ -236,7 +243,9 @@ export const actions: Actions = {
 					.returning({ id: work_order_outputs.id });
 
 				if (quantity_ok > 0) {
-					await tx.insert(product_lots).values({
+					const [newLot] = await tx
+						.insert(product_lots)
+						.values({
 						product_id,
 						lot_number,
 						quantity: quantity_ok,
@@ -244,7 +253,9 @@ export const actions: Actions = {
 						received_date: dateStr,
 						work_order_output_id: output.id,
 						is_active: 1
-					});
+						})
+						.returning({ id: product_lots.id });
+					newLots.push(newLot);
 				}
 
 				if (quantity_repair > 0) {
@@ -283,6 +294,6 @@ export const actions: Actions = {
 			}
 		});
 
-		return { success: true };
+		return { success: true, newLots };
 	}
 };

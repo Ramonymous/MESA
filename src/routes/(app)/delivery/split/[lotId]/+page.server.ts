@@ -67,7 +67,7 @@ export const actions: Actions = {
 		const numSplits = Math.ceil(lot.quantity / standardPacking);
 		const dateStr = new Date().toISOString().slice(0, 10);
 
-		await db.transaction(async (tx) => {
+		const newLots = await db.transaction(async (tx) => {
 			// Deactivate original lot
 			await tx.update(product_lots).set({ is_active: 0 }).where(eq(product_lots.id, lotId));
 
@@ -78,6 +78,7 @@ export const actions: Actions = {
 			));
 
 			// Create child lots and inventories
+			const newLots: { id: number }[] = [];
 			for (let i = 1; i <= numSplits; i++) {
 				const qty = i === numSplits
 					? lot.quantity - (numSplits - 1) * standardPacking
@@ -94,6 +95,8 @@ export const actions: Actions = {
 					is_active: 1
 				}).returning({ id: product_lots.id });
 
+				newLots.push({ id: childLot.id });
+
 				await tx.insert(inventories).values({
 					product_lot_id: childLot.id,
 					store: 'PC_STORE',
@@ -105,8 +108,9 @@ export const actions: Actions = {
 					confirmed_at: dateStr
 				});
 			}
+			return newLots;
 		});
 
-		redirect(303, '/delivery/split');
+		return { success: true, newLots };
 	}
 };

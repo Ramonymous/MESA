@@ -186,10 +186,25 @@
 				</Table.Header>
 				<Table.Body>
 					{#each active as item}
-						<Table.Row>
-							<Table.Cell class="font-mono text-xs">{item.lot_number}</Table.Cell>
-							<Table.Cell class="font-mono text-xs">{item.product_code}</Table.Cell>
-							<Table.Cell>{item.quantity}</Table.Cell>
+					{@const meta = item.meta_data}
+					{@const standardPacking = Number(meta?.standard_packing ?? 0)}
+					{@const isBelowStandard = standardPacking > 0 && item.quantity < standardPacking}
+					<Table.Row class={isBelowStandard ? 'bg-amber-50/50' : ''}>
+						<Table.Cell class="font-mono text-xs">{item.lot_number}</Table.Cell>
+						<Table.Cell class="font-mono text-xs">{item.product_code}</Table.Cell>
+						<Table.Cell>
+							<div class="flex items-center gap-2">
+								<span>{item.quantity}</span>
+								{#if isBelowStandard}
+									<span
+										class="inline-flex items-center rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
+										title="Below standard packing ({standardPacking})"
+									>
+										SUB-STD
+									</span>
+								{/if}
+							</div>
+						</Table.Cell>
 							<Table.Cell class="text-muted-foreground">{item.confirmed_at ?? '—'}</Table.Cell>
 						</Table.Row>
 					{:else}

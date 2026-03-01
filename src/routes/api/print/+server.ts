@@ -84,9 +84,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 					quantity: product_lots.quantity,
 					supplier: product_lots.supplier,
 					received_date: product_lots.received_date,
-					product_id: product_lots.product_id
+					product_id: product_lots.product_id,
+					shift: work_order_outputs.shift
 				})
 				.from(product_lots)
+				.leftJoin(work_order_outputs, eq(work_order_outputs.id, product_lots.work_order_output_id))
 				.where(eq(product_lots.id, lotId))
 				.limit(1);
 
@@ -116,7 +118,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				quantity: lot.quantity,
 				supplier: lot.supplier || undefined,
 				received_date: lot.received_date || undefined,
-				specs
+				specs,
+				shift: lot.shift || undefined
 			});
 
 			const pdf = doc.output('blob');
@@ -144,9 +147,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 					quantity: product_lots.quantity,
 					supplier: product_lots.supplier,
 					received_date: product_lots.received_date,
-					product_id: product_lots.product_id
+					product_id: product_lots.product_id,
+					shift: work_order_outputs.shift
 				})
 				.from(product_lots)
+				.leftJoin(work_order_outputs, eq(work_order_outputs.id, product_lots.work_order_output_id))
 				.where(inArray(product_lots.id, lotIds));
 
 			const labels = await Promise.all(
@@ -176,7 +181,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 						quantity: lot.quantity,
 						supplier: lot.supplier || undefined,
 						received_date: lot.received_date || undefined,
-						specs
+						specs,
+						shift: lot.shift || undefined
 					};
 				})
 			);

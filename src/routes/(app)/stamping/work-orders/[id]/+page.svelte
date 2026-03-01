@@ -4,11 +4,13 @@
 	import StatusBadge from '$lib/components/status-badge.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
+	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { Combobox } from '$lib/components/ui/combobox';
-	import { ClipboardList, Stamp } from '@lucide/svelte';
+	import { ClipboardList, Stamp, Printer } from '@lucide/svelte';
+	import { printLot, printLots } from '$lib/utils/print';
 	import { toast } from 'svelte-sonner';
 	import type { PageData, ActionData } from './$types';
 
@@ -25,6 +27,35 @@
 
 	let shiftSep = $state('');
 	let shiftSingle = $state('');
+	let newLotIds: number[] = $state([]);
+	let printError = $state<string | null>(null);
+	let showPrintError = $state(false);
+
+	$effect(() => {
+		if (form?.success && form?.newLots) {
+			newLotIds = form.newLots.map((lot: { id: number }) => lot.id);
+		}
+	});
+
+	async function handlePrintLot(lotId: number) {
+		const result = await printLot(lotId);
+		if (result.success) {
+			toast.success('Print job sent');
+		} else {
+			printError = result.error ?? 'Failed to print';
+			showPrintError = true;
+		}
+	}
+
+	async function handlePrintLots() {
+		const result = await printLots(newLotIds);
+		if (result.success) {
+			toast.success(`Printed ${newLotIds.length} label(s)`);
+		} else {
+			printError = result.error ?? 'Failed to print';
+			showPrintError = true;
+		}
+	}
 </script>
 
 <PageHeader
@@ -234,11 +265,17 @@
 
 	<!-- Outputs History -->
 	<Card.Root>
-		<Card.Header>
+		<Card.Header class="flex flex-row items-center justify-between">
 			<Card.Title class="flex items-center gap-2">
 				<ClipboardList class="h-4 w-4" />
 				Output History
 			</Card.Title>
+			{#if newLotIds.length > 0}
+				<Button variant="outline" size="sm" onclick={handlePrintLots}>
+					<Printer class="mr-2 h-4 w-4" />
+					Print Labels ({newLotIds.length})
+				</Button>
+			{/if}
 		</Card.Header>
 		<Card.Content class="p-0">
 			<Table.Root>
@@ -252,11 +289,12 @@
 						<Table.Head class="text-right">NG</Table.Head>
 						<Table.Head>Repair Status</Table.Head>
 						<Table.Head>Date</Table.Head>
+						<Table.Head class="w-10"></Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
 					{#each data.outputs as out}
-						<Table.Row>
+						<Table.Row class={out.lot_id && newLotIds.includes(out.lot_id) ? 'bg-green-50' : ''}>
 							<Table.Cell class="font-mono text-xs">{out.lot_number}</Table.Cell>
 							<Table.Cell class="font-mono text-xs">{out.product_code ?? '—'}</Table.Cell>
 							<Table.Cell>
@@ -285,10 +323,17 @@
 								{/if}
 							</Table.Cell>
 							<Table.Cell class="text-muted-foreground">{out.recorded_at}</Table.Cell>
+							<Table.Cell>
+								{#if out.lot_id}
+									<Button variant="ghost" size="icon" onclick={() => handlePrintLot(out.lot_id)}>
+										<Printer class="h-4 w-4" />
+									</Button>
+								{/if}
+							</Table.Cell>
 						</Table.Row>
 					{:else}
 						<Table.Row>
-							<Table.Cell colspan={8} class="h-24 text-center">
+							<Table.Cell colspan={9} class="h-24 text-center">
 								<div class="flex flex-col items-center gap-2 text-muted-foreground">
 									<ClipboardList class="h-8 w-8 opacity-40" />
 									<p>No outputs recorded yet.</p>
@@ -300,4 +345,18 @@
 			</Table.Root>
 		</Card.Content>
 	</Card.Root>
+
+	<AlertDialog.Root open={showPrintError} onOpenChange={(open) => (showPrintError = open)}>
+		<AlertDialog.Content>
+			<AlertDialog.Header>
+				<AlertDialog.Title>Cannot Print</AlertDialog.Title>
+				<AlertDialog.Description>
+					{printError}
+				</AlertDialog.Description>
+			</AlertDialog.Header>
+			<AlertDialog.Footer>
+				<AlertDialog.Action onclick={() => (showPrintError = false)}>OK</AlertDialog.Action>
+			</AlertDialog.Footer>
+		</AlertDialog.Content>
+	</AlertDialog.Root>
 </div>
