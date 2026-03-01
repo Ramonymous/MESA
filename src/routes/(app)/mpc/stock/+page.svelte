@@ -113,9 +113,7 @@
 				</table>
 			</div>
 			<Dialog.Footer>
-				<Dialog.Close asChild>
-					<button class="rounded-md border px-4 py-2 text-sm hover:bg-muted">Close</button>
-				</Dialog.Close>
+				<Dialog.Close class="rounded-md border px-4 py-2 text-sm hover:bg-muted">Close</Dialog.Close>
 			</Dialog.Footer>
 		</Dialog.Content>
 	</Dialog.Root>

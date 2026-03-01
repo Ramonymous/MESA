@@ -2,6 +2,19 @@
 	import * as Sidebar from '$lib/components/ui/sidebar';
 	import { page } from '$app/state';
 	import { derived, writable } from 'svelte/store';
+	import {
+		LayoutDashboard,
+		Package,
+		Boxes,
+		FileText,
+		Users,
+		Settings,
+		ScanLine,
+		Truck,
+		ClipboardList,
+		PackageOpen,
+		ArrowLeftRight
+	} from 'lucide-svelte';
 
 	type User = {
 		id: number;
@@ -16,53 +29,53 @@
 	const NAV_BY_ROLE: Record<string, any> = {
 		ADMIN: {
 			Admin: [
-				{ title: 'Product Groups', url: '/admin/product-groups' },
-				{ title: 'Products', url: '/admin/products' },
-				{ title: 'Bill of Materials', url: '/admin/bom' },
-				{ title: 'Users', url: '/admin/users' },
-				{ title: 'Traceability', url: '/admin/traceability' }
+				{ title: 'Product Groups', url: '/admin/product-groups', icon: Boxes },
+				{ title: 'Products', url: '/admin/products', icon: Package },
+				{ title: 'Bill of Materials', url: '/admin/bom', icon: FileText },
+				{ title: 'Users', url: '/admin/users', icon: Users },
+				{ title: 'Traceability', url: '/admin/traceability', icon: ArrowLeftRight }
 			],
-			Planner: [{ title: 'Work Orders', url: '/planner/work-orders' }],
+			Planner: [{ title: 'Work Orders', url: '/planner/work-orders', icon: ClipboardList }],
 			MPC: [
-				{ title: 'Raw Material Stock', url: '/mpc/stock' },
-				{ title: 'Receive Material', url: '/mpc/receive' },
-				{ title: 'Issue Material', url: '/mpc/issues' }
+				{ title: 'Raw Material Stock', url: '/mpc/stock', icon: Boxes },
+				{ title: 'Receive Material', url: '/mpc/receive', icon: ScanLine },
+				{ title: 'Issue Material', url: '/mpc/issues', icon: ArrowLeftRight }
 			],
 			Stamping: [
-				{ title: 'Work Orders', url: '/stamping/work-orders' },
-				{ title: 'Output History', url: '/stamping/outputs' },
-				{ title: 'Repairs', url: '/stamping/repairs' }
+				{ title: 'Work Orders', url: '/stamping/work-orders', icon: ClipboardList },
+				{ title: 'Output History', url: '/stamping/outputs', icon: FileText },
+				{ title: 'Repairs', url: '/stamping/repairs', icon: Settings }
 			],
 			Inventory: [
-				{ title: 'Scan Receipt', url: '/inventory/scan' },
-				{ title: 'LINE Store', url: '/inventory/store' },
-				{ title: 'Issue to WO', url: '/inventory/issues' }
+				{ title: 'Scan Receipt', url: '/inventory/scan', icon: ScanLine },
+				{ title: 'LINE Store', url: '/inventory/store', icon: Boxes },
+				{ title: 'Issue to WO', url: '/inventory/issues', icon: ArrowLeftRight }
 			],
 			Delivery: [
-				{ title: 'PC Store', url: '/delivery/store' },
-				{ title: 'Split Labels', url: '/delivery/split' },
-				{ title: 'Shipments', url: '/delivery/shipments' }
+				{ title: 'PC Store', url: '/delivery/store', icon: PackageOpen },
+				{ title: 'Split Labels', url: '/delivery/split', icon: ArrowLeftRight },
+				{ title: 'Shipments', url: '/delivery/shipments', icon: Truck }
 			]
 		},
-		PLANNER: [{ title: 'Work Orders', url: '/planner/work-orders' }],
+		PLANNER: [{ title: 'Work Orders', url: '/planner/work-orders', icon: ClipboardList }],
 		MPC: [
-			{ title: 'Receive Material', url: '/mpc/receive' },
-			{ title: 'Raw Material Stock', url: '/mpc/stock' },
-			{ title: 'Issue Material', url: '/mpc/issues' }
+			{ title: 'Receive Material', url: '/mpc/receive', icon: ScanLine },
+			{ title: 'Raw Material Stock', url: '/mpc/stock', icon: Boxes },
+			{ title: 'Issue Material', url: '/mpc/issues', icon: ArrowLeftRight }
 		],
 		STAMPING: [
-			{ title: 'Work Orders', url: '/stamping/work-orders' },
-			{ title: 'Repairs', url: '/stamping/repairs' }
+			{ title: 'Work Orders', url: '/stamping/work-orders', icon: ClipboardList },
+			{ title: 'Repairs', url: '/stamping/repairs', icon: Settings }
 		],
 		INVENTORY: [
-			{ title: 'Scan Receipt', url: '/inventory/scan' },
-			{ title: 'LINE Store', url: '/inventory/store' },
-			{ title: 'Issue to WO', url: '/inventory/issues' }
+			{ title: 'Scan Receipt', url: '/inventory/scan', icon: ScanLine },
+			{ title: 'LINE Store', url: '/inventory/store', icon: Boxes },
+			{ title: 'Issue to WO', url: '/inventory/issues', icon: ArrowLeftRight }
 		],
 		DELIVERY: [
-			{ title: 'PC Store', url: '/delivery/store' },
-			{ title: 'Split Labels', url: '/delivery/split' },
-			{ title: 'Shipments', url: '/delivery/shipments' }
+			{ title: 'PC Store', url: '/delivery/store', icon: PackageOpen },
+			{ title: 'Split Labels', url: '/delivery/split', icon: ArrowLeftRight },
+			{ title: 'Shipments', url: '/delivery/shipments', icon: Truck }
 		]
 	};
 
@@ -75,13 +88,11 @@
 		DELIVERY: 'Delivery'
 	};
 
-	type NavItem = { title: string; url: string };
+	type NavItem = { title: string; url: string; icon?: any };
 	type NavAdmin = Record<string, NavItem[]>;
 
-	// Make user a writable store for reactivity
 	const userStore = writable<User | null>(null);
 
-	// Update userStore whenever prop changes
 	$effect(() => {
 		userStore.set(user);
 	});
@@ -119,7 +130,10 @@
 				<Sidebar.Menu>
 					<Sidebar.MenuItem>
 						<a href="/" class="w-full">
-							<Sidebar.MenuButton isActive={currentPath === '/'}>Dashboard</Sidebar.MenuButton>
+							<Sidebar.MenuButton isActive={currentPath === '/'}>
+								<LayoutDashboard class="mr-2 h-4 w-4" />
+								Dashboard
+							</Sidebar.MenuButton>
 						</a>
 					</Sidebar.MenuItem>
 					{#if $userStore && $userStore.role === 'ADMIN' && $navAdminItems}
@@ -129,6 +143,9 @@
 								<Sidebar.MenuItem>
 									<a href={item.url} class="w-full">
 										<Sidebar.MenuButton isActive={currentPath.startsWith(item.url)}>
+											{#if item.icon}
+												<item.icon class="mr-2 h-4 w-4" />
+											{/if}
 											{item.title}
 										</Sidebar.MenuButton>
 									</a>
@@ -141,6 +158,9 @@
 								<Sidebar.MenuItem>
 									<a href={itemObj.url} class="w-full">
 										<Sidebar.MenuButton isActive={currentPath.startsWith(itemObj.url)}>
+											{#if itemObj.icon}
+												<itemObj.icon class="mr-2 h-4 w-4" />
+											{/if}
 											{itemObj.title}
 										</Sidebar.MenuButton>
 									</a>

@@ -2,6 +2,12 @@
 	import { enhance } from '$app/forms';
 	import PageHeader from '$lib/components/page-header.svelte';
 	import StatusBadge from '$lib/components/status-badge.svelte';
+	import * as Card from '$lib/components/ui/card';
+	import * as Table from '$lib/components/ui/table';
+	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
+	import { Plus, Filter, X } from 'lucide-svelte';
+	import type { PageData } from './$types';
 
 	type WorkOrder = {
 		id: number;
@@ -56,134 +62,125 @@
 
 <PageHeader breadcrumbs={[{ label: 'Planner' }, { label: 'Work Orders' }]} />
 
-<div class="flex flex-1 flex-col gap-4 p-4">
-	<div class="flex items-center justify-between">
+<div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+	<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 		<div>
-			<h2 class="text-lg font-semibold">Work Orders</h2>
+			<h2 class="text-lg font-semibold tracking-tight">Work Orders</h2>
 			<p class="text-sm text-muted-foreground">{data.workOrders.length} orders</p>
 		</div>
-		<div class="flex gap-2">
-			<a
-				href="/planner/work-orders/blanking"
-				class="rounded-md border bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100"
-			>
-				+ Blanking
-			</a>
-			<a
-				href="/planner/work-orders/stamping"
-				class="rounded-md border bg-green-50 px-3 py-2 text-sm font-medium text-green-700 hover:bg-green-100"
-			>
-				+ Stamping
-			</a>
-			<a
-				href="/planner/work-orders/welding"
-				class="rounded-md border bg-orange-50 px-3 py-2 text-sm font-medium text-orange-700 hover:bg-orange-100"
-			>
-				+ Welding
-			</a>
-			<button
-				onclick={() => (showFilters = !showFilters)}
-				class="rounded-md border px-3 py-2 text-sm hover:bg-muted"
-			>
+		<div class="flex flex-wrap gap-2">
+			<Button variant="outline" size="sm" onclick={() => (showFilters = !showFilters)}>
+				<Filter class="mr-2 h-4 w-4" />
 				{showFilters ? 'Hide' : 'Show'} Filters
-			</button>
+			</Button>
 		</div>
 	</div>
 
+	<div class="flex flex-wrap gap-2">
+		<a href="/planner/work-orders/new/blanking">
+			<Button variant="secondary" size="sm">
+				<Plus class="mr-2 h-4 w-4" />
+				+ Blanking
+			</Button>
+		</a>
+		<a href="/planner/work-orders/new/stamping">
+			<Button variant="secondary" size="sm">
+				<Plus class="mr-2 h-4 w-4" />
+				+ Stamping
+			</Button>
+		</a>
+		<a href="/planner/work-orders/new/welding">
+			<Button variant="secondary" size="sm">
+				<Plus class="mr-2 h-4 w-4" />
+				+ Welding
+			</Button>
+		</a>
+	</div>
+
 	{#if showFilters}
-		<div class="rounded-lg border bg-card p-4">
-			<div class="grid grid-cols-1 gap-4 md:grid-cols-5">
-				<div>
-					<label class="text-xs font-medium text-muted-foreground">Search</label>
-					<input
-						type="text"
-						bind:value={searchQuery}
-						placeholder="WO number..."
-						class="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
-					/>
+		<Card.Root>
+			<Card.Content class="pt-6">
+				<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+					<div class="space-y-2">
+						<label class="text-xs font-medium text-muted-foreground" for="search">Search</label>
+						<Input id="search" type="text" bind:value={searchQuery} placeholder="WO number..." />
+					</div>
+					<div class="space-y-2">
+						<label class="text-xs font-medium text-muted-foreground" for="type">Type</label>
+						<select
+							id="type"
+							bind:value={filterType}
+							class="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+						>
+							<option value="">All Types</option>
+							{#each TYPES as t}
+								<option value={t}>{t}</option>
+							{/each}
+						</select>
+					</div>
+					<div class="space-y-2">
+						<label class="text-xs font-medium text-muted-foreground" for="status">Status</label>
+						<select
+							id="status"
+							bind:value={filterStatus}
+							class="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+						>
+							<option value="">All Statuses</option>
+							{#each STATUSES as s}
+								<option value={s}>{s}</option>
+							{/each}
+						</select>
+					</div>
+					<div class="space-y-2">
+						<label class="text-xs font-medium text-muted-foreground" for="dateFrom">Date From</label
+						>
+						<Input id="dateFrom" type="date" bind:value={dateFrom} />
+					</div>
+					<div class="space-y-2">
+						<label class="text-xs font-medium text-muted-foreground" for="dateTo">Date To</label>
+						<Input id="dateTo" type="date" bind:value={dateTo} />
+					</div>
 				</div>
-				<div>
-					<label class="text-xs font-medium text-muted-foreground">Type</label>
-					<select
-						bind:value={filterType}
-						class="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
-					>
-						<option value="">All Types</option>
-						{#each TYPES as t}
-							<option value={t}>{t}</option>
-						{/each}
-					</select>
+				<div class="mt-4 flex gap-2">
+					<Button onclick={applyFilters}>Apply Filters</Button>
+					<Button variant="outline" onclick={clearFilters}>
+						<X class="mr-2 h-4 w-4" />
+						Clear
+					</Button>
 				</div>
-				<div>
-					<label class="text-xs font-medium text-muted-foreground">Status</label>
-					<select
-						bind:value={filterStatus}
-						class="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
-					>
-						<option value="">All Statuses</option>
-						{#each STATUSES as s}
-							<option value={s}>{s}</option>
-						{/each}
-					</select>
-				</div>
-				<div>
-					<label class="text-xs font-medium text-muted-foreground">Date From</label>
-					<input
-						type="date"
-						bind:value={dateFrom}
-						class="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
-					/>
-				</div>
-				<div>
-					<label class="text-xs font-medium text-muted-foreground">Date To</label>
-					<input
-						type="date"
-						bind:value={dateTo}
-						class="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
-					/>
-				</div>
-			</div>
-			<div class="mt-4 flex gap-2">
-				<button
-					onclick={applyFilters}
-					class="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-				>
-					Apply Filters
-				</button>
-				<button onclick={clearFilters} class="rounded-md border px-4 py-2 text-sm hover:bg-muted">
-					Clear
-				</button>
-			</div>
-		</div>
+			</Card.Content>
+		</Card.Root>
 	{/if}
 
-	<div class="overflow-x-auto rounded-lg border">
-		<table class="w-full text-sm">
-			<thead>
-				<tr class="border-b bg-muted/50">
-					<th class="px-3 py-3 text-left font-medium">WO Number</th>
-					<th class="px-3 py-3 text-left font-medium">Type</th>
-					<th class="px-3 py-3 text-left font-medium">Product/Group</th>
-					<th class="px-3 py-3 text-left font-medium">Qty</th>
-					<th class="px-3 py-3 text-left font-medium">Progress</th>
-					<th class="px-3 py-3 text-left font-medium">Scheduled</th>
-					<th class="px-3 py-3 text-left font-medium">Status</th>
-					<th class="px-3 py-3 text-left font-medium">Created</th>
-					<th class="px-3 py-3 text-right font-medium">Actions</th>
-				</tr>
-			</thead>
-			<tbody>
+	<Card.Root>
+		<Table.Root>
+			<Table.Header>
+				<Table.Row>
+					<Table.Head class="font-medium">WO Number</Table.Head>
+					<Table.Head class="font-medium">Type</Table.Head>
+					<Table.Head class="font-medium">Product/Group</Table.Head>
+					<Table.Head class="font-medium">Qty</Table.Head>
+					<Table.Head class="font-medium">Progress</Table.Head>
+					<Table.Head class="font-medium">Scheduled</Table.Head>
+					<Table.Head class="font-medium">Status</Table.Head>
+					<Table.Head class="font-medium">Created</Table.Head>
+					<Table.Head class="text-right font-medium">Actions</Table.Head>
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
 				{#each data.workOrders as wo}
-					<tr class="border-b last:border-0 hover:bg-muted/30">
-						<td class="px-3 py-3">
-							<a href="/planner/work-orders/{wo.id}" class="font-mono text-blue-600 hover:underline"
+					<Table.Row>
+						<Table.Cell class="font-mono font-medium">
+							<a href="/planner/work-orders/{wo.id}" class="text-primary hover:underline"
 								>{wo.wo_number}</a
 							>
-						</td>
-						<td class="px-3 py-3"><StatusBadge status={wo.type} /></td>
-						<td class="px-3 py-3 font-mono text-xs">{wo.product_code ?? wo.group_name ?? '—'}</td>
-						<td class="px-3 py-3">{wo.quantity.toLocaleString()}</td>
-						<td class="px-3 py-3">
+						</Table.Cell>
+						<Table.Cell><StatusBadge status={wo.type} /></Table.Cell>
+						<Table.Cell class="font-mono text-xs"
+							>{wo.product_code ?? wo.group_name ?? '—'}</Table.Cell
+						>
+						<Table.Cell>{wo.quantity.toLocaleString()}</Table.Cell>
+						<Table.Cell>
 							{#if wo.status === 'IN_PROGRESS' || wo.status === 'COMPLETED'}
 								<div class="flex items-center gap-2">
 									<div class="h-2 w-16 overflow-hidden rounded-full bg-muted">
@@ -197,37 +194,39 @@
 							{:else}
 								<span class="text-xs text-muted-foreground">—</span>
 							{/if}
-						</td>
-						<td class="px-3 py-3 text-muted-foreground">{wo.scheduled_date}</td>
-						<td class="px-3 py-3"><StatusBadge status={wo.status} /></td>
-						<td class="px-3 py-3 text-muted-foreground">{wo.created_at}</td>
-						<td class="px-3 py-3 text-right">
+						</Table.Cell>
+						<Table.Cell class="text-muted-foreground">{wo.scheduled_date}</Table.Cell>
+						<Table.Cell><StatusBadge status={wo.status} /></Table.Cell>
+						<Table.Cell class="text-muted-foreground">{wo.created_at}</Table.Cell>
+						<Table.Cell class="text-right">
 							{#if wo.status === 'DRAFT'}
 								<form method="POST" action="?/cancel" use:enhance class="inline">
 									<input type="hidden" name="id" value={wo.id} />
-									<button
-										type="submit"
+									<Button
+										variant="ghost"
+										size="sm"
 										onclick={(e) => {
 											if (!confirm('Cancel this work order?')) e.preventDefault();
 										}}
-										class="text-xs text-red-600 hover:underline">Cancel</button
 									>
+										Cancel
+									</Button>
 								</form>
 							{/if}
-						</td>
-					</tr>
+						</Table.Cell>
+					</Table.Row>
 				{:else}
-					<tr>
-						<td colspan="9" class="px-4 py-8 text-center text-muted-foreground">
+					<Table.Row>
+						<Table.Cell colspan={9} class="h-24 text-center text-muted-foreground">
 							{#if data.filters.search || data.filters.status || data.filters.type || data.filters.dateFrom || data.filters.dateTo}
 								No work orders match your filters.
 							{:else}
 								No work orders found.
 							{/if}
-						</td>
-					</tr>
+						</Table.Cell>
+					</Table.Row>
 				{/each}
-			</tbody>
-		</table>
-	</div>
+			</Table.Body>
+		</Table.Root>
+	</Card.Root>
 </div>
