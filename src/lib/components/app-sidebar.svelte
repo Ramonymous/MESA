@@ -131,7 +131,7 @@
 	<Sidebar.Header>
 		<div class="flex items-center gap-2 px-2 py-1">
 			<div
-				class="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-sm font-bold text-primary-foreground"
+				class="flex h-8 w-8 items-center justify-center rounded-md bg-gradient-to-br from-sky-500 to-indigo-600 text-sm font-bold text-white shadow-md dark:shadow-indigo-500/20"
 			>
 				M
 			</div>

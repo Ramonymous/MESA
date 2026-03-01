@@ -11,9 +11,9 @@
 	<title>Sign In - MESA</title>
 </svelte:head>
 
-<div class="relative flex min-h-screen items-center justify-center overflow-hidden bg-neutral-950">
-	<!-- Animated background beams (CSS only) -->
-	<div class="pointer-events-none absolute inset-0 overflow-hidden">
+<div class="relative flex min-h-screen items-center justify-center overflow-hidden bg-neutral-950 dark:bg-neutral-950 bg-white">
+	<!-- Animated background beams (CSS only, dark mode) -->
+	<div class="pointer-events-none absolute inset-0 overflow-hidden hidden dark:block">
 		<!-- Grid pattern -->
 		<div
 			class="absolute inset-0 opacity-[0.03]"
@@ -78,7 +78,7 @@
 	<!-- Login Card -->
 	<div class="relative z-10 w-full max-w-md px-4">
 		<div
-			class="rounded-2xl border border-neutral-800 bg-neutral-950/80 p-8 shadow-2xl backdrop-blur-xl"
+			class="rounded-2xl border border-neutral-200 bg-white p-8 shadow-2xl dark:border-neutral-800 dark:bg-neutral-950/80 dark:backdrop-blur-xl"
 		>
 			<!-- Logo & Title -->
 			<div class="mb-8 text-center">
@@ -88,17 +88,17 @@
 					<Factory class="h-7 w-7 text-white" />
 				</div>
 				<h1
-					class="bg-gradient-to-b from-neutral-100 to-neutral-400 bg-clip-text text-3xl font-bold tracking-tight text-transparent"
+					class="bg-gradient-to-b from-neutral-700 to-neutral-900 dark:from-neutral-100 dark:to-neutral-400 bg-clip-text text-3xl font-bold tracking-tight text-transparent"
 				>
 					MESA
 				</h1>
-				<p class="mt-1 text-sm text-neutral-500">Manufacturing Execution System</p>
+				<p class="mt-1 text-sm text-neutral-400 dark:text-neutral-500">Manufacturing Execution System</p>
 			</div>
 
 			<!-- Error -->
 			{#if form?.error}
 				<div
-					class="mb-6 rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400"
+					class="mb-6 rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400"
 				>
 					{form.error}
 				</div>
@@ -117,7 +117,7 @@
 				class="space-y-5"
 			>
 				<div class="space-y-1.5">
-					<label for="email" class="text-sm font-medium text-neutral-300">Email</label>
+					<label for="email" class="text-sm font-medium text-neutral-700 dark:text-neutral-300">Email</label>
 					<div class="glow-input-wrapper group">
 						<input
 							id="email"
@@ -133,7 +133,7 @@
 				</div>
 
 				<div class="space-y-1.5">
-					<label for="password" class="text-sm font-medium text-neutral-300">Password</label>
+					<label for="password" class="text-sm font-medium text-neutral-700 dark:text-neutral-300">Password</label>
 					<div class="glow-input-wrapper group">
 						<input
 							id="password"
@@ -182,7 +182,7 @@
 
 			<!-- Footer -->
 			<div class="mt-6 text-center">
-				<p class="text-xs text-neutral-600">
+				<p class="text-xs text-neutral-400 dark:text-neutral-600">
 					Secure access to production management
 				</p>
 			</div>
@@ -200,27 +200,42 @@
 		transition: all 0.3s ease;
 	}
 
-	.glow-input-wrapper:focus-within {
+	:global(.dark) .glow-input-wrapper:focus-within {
 		background: linear-gradient(135deg, rgba(56, 189, 248, 0.4), rgba(99, 102, 241, 0.4));
 	}
 
 	.glow-input {
 		width: 100%;
 		border-radius: 0.5rem;
-		border: 1px solid rgb(38, 38, 38);
-		background: rgb(23, 23, 23);
+		border: 1px solid rgb(229, 231, 235);
+		background: white;
 		padding: 0.625rem 0.75rem;
 		font-size: 0.875rem;
-		color: white;
+		color: rgb(23, 23, 23);
 		outline: none;
 		transition: all 0.3s ease;
 	}
 
+	:global(.dark) .glow-input {
+		border-color: rgb(38, 38, 38);
+		background: rgb(23, 23, 23);
+		color: white;
+	}
+
 	.glow-input::placeholder {
+		color: rgb(156, 163, 175);
+	}
+
+	:global(.dark) .glow-input::placeholder {
 		color: rgb(82, 82, 82);
 	}
 
 	.glow-input:focus {
+		border-color: rgb(99, 102, 241);
+		box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+	}
+
+	:global(.dark) .glow-input:focus {
 		border-color: transparent;
 		box-shadow:
 			0 0 0 1px rgba(99, 102, 241, 0.3),

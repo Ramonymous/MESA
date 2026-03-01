@@ -110,7 +110,7 @@
 								name="product_id"
 								bind:value={productId}
 								required={mode === 'single'}
-								class="w-full rounded-md border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring"
+								class="w-full rounded-md border bg-background px-3 py-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:focus-visible:border-indigo-500/40 dark:focus-visible:ring-indigo-500/20 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] transition-[color,box-shadow]"
 							>
 								<option value="">Select product...</option>
 								{#each singleProducts as p}
@@ -126,7 +126,7 @@
 								name="group_id"
 								bind:value={groupId}
 								required={mode === 'separating'}
-								class="w-full rounded-md border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring"
+								class="w-full rounded-md border bg-background px-3 py-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:focus-visible:border-indigo-500/40 dark:focus-visible:ring-indigo-500/20 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] transition-[color,box-shadow]"
 							>
 								<option value="">Select group...</option>
 								{#each data.separatingGroups as g}

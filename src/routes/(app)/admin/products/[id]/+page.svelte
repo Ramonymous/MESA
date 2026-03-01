@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import PageHeader from '$lib/components/page-header.svelte';
+	import { Input } from '$lib/components/ui/input';
 	import StatusBadge from '$lib/components/status-badge.svelte';
 	import type { PageData, ActionData } from './$types';
 
@@ -55,7 +56,7 @@
 		<form method="POST" action="?/addBomItem" use:enhance class="mb-4 flex gap-2 items-end rounded-lg border p-3">
 			<div class="flex-1 space-y-1">
 				<label class="text-xs font-medium text-muted-foreground">Component
-				<select name="component_product_id" required class="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring">
+				<select name="component_product_id" required class="w-full rounded-md border border-input bg-background dark:bg-input/30 px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:focus-visible:border-indigo-500/40 dark:focus-visible:ring-indigo-500/20 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] transition-[color,box-shadow]">
 					<option value="">Select component...</option>
 					{#each data.allProducts.filter(ap => ap.id !== p.id) as ap}
 						<option value={ap.id}>{ap.code} ({ap.category})</option>
@@ -65,7 +66,7 @@
 			</div>
 			<div class="w-24 space-y-1">
 				<label class="text-xs font-medium text-muted-foreground">Qty
-				<input name="quantity" type="number" min="1" required value="1" class="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring" />
+				<input name="quantity" type="number" min="1" required value="1" class="w-full rounded-md border border-input bg-background dark:bg-input/30 px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:focus-visible:border-indigo-500/40 dark:focus-visible:ring-indigo-500/20 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] transition-[color,box-shadow]" />
 				</label>
 			</div>
 			<button type="submit" class="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Add</button>
