@@ -68,6 +68,10 @@
 	}
 </script>
 
+<svelte:head>
+	<title>Products - MESA</title>
+</svelte:head>
+
 <PageHeader breadcrumbs={[{ label: 'Admin' }, { label: 'Products' }]} />
 
 <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">

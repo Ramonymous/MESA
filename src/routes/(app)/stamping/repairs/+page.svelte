@@ -31,6 +31,10 @@
 	const completedCount = $derived(data.repairs.filter((r) => r.status === 'COMPLETED').length);
 </script>
 
+<svelte:head>
+	<title>Repairs - MESA</title>
+</svelte:head>
+
 <PageHeader breadcrumbs={[{ label: 'Stamping' }, { label: 'Repairs' }]} />
 
 <div class="flex flex-1 flex-col gap-4 p-4">

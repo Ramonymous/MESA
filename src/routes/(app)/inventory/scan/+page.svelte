@@ -20,6 +20,10 @@
 	});
 </script>
 
+<svelte:head>
+	<title>Scan Inventory - MESA</title>
+</svelte:head>
+
 <PageHeader breadcrumbs={[{ label: 'Inventory' }, { label: 'Scan Receipt' }]} />
 
 <div class="flex flex-1 flex-col gap-6 p-4">

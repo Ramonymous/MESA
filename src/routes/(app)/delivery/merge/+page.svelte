@@ -9,6 +9,10 @@
 	let { data }: { data: PageData } = $props();
 </script>
 
+<svelte:head>
+	<title>Merge - MESA</title>
+</svelte:head>
+
 <PageHeader breadcrumbs={[{ label: 'Delivery' }, { label: 'Merge Labels' }]} />
 
 <div class="flex flex-1 flex-col gap-4 p-4">

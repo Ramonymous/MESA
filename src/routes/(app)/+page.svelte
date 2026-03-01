@@ -147,6 +147,10 @@
 	);
 </script>
 
+<svelte:head>
+	<title>Dashboard - MESA</title>
+</svelte:head>
+
 <PageHeader breadcrumbs={[{ label: 'Dashboard' }]} />
 
 <div class="relative flex flex-1 flex-col gap-6 p-4 md:p-6">

@@ -32,6 +32,10 @@
 	const shippedCount = $derived(data.shipments.filter((s) => s.status === 'SHIPPED').length);
 </script>
 
+<svelte:head>
+	<title>Shipments - MESA</title>
+</svelte:head>
+
 <PageHeader breadcrumbs={[{ label: 'Delivery' }, { label: 'Shipments' }]} />
 
 <div class="flex flex-1 flex-col gap-4 p-4">

@@ -27,6 +27,10 @@
 	}
 </script>
 
+<svelte:head>
+	<title>Split : {lot.lot_number} - MESA</title>
+</svelte:head>
+
 <PageHeader
 	breadcrumbs={[
 		{ label: 'Delivery' },

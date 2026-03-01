@@ -97,6 +97,10 @@
 	}
 </script>
 
+<svelte:head>
+	<title>Work Orders - MESA</title>
+</svelte:head>
+
 <PageHeader breadcrumbs={[{ label: 'Planner' }, { label: 'Work Orders' }]} />
 
 <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">

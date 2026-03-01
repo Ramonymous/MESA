@@ -11,6 +11,7 @@
 	import type { PageData, ActionData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
+	const p = $derived(data.product);
 
 	let newLotIds = $state<number[]>([]);
 	let printError = $state<string | null>(null);
@@ -24,6 +25,10 @@
 		}
 	}
 </script>
+
+<svelte:head>
+	<title>Merge : {p.code} - MESA</title>
+</svelte:head>
 
 <PageHeader
 	breadcrumbs={[

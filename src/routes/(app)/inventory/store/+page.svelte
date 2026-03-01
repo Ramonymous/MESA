@@ -27,6 +27,10 @@
 	const totalLots = $derived(data.stock.reduce((sum, s) => sum + s.lot_count, 0));
 </script>
 
+<svelte:head>
+	<title>LINE Store - MESA</title>
+</svelte:head>
+
 <PageHeader breadcrumbs={[{ label: 'Inventory' }, { label: 'LINE Store' }]} />
 
 <div class="flex flex-1 flex-col gap-4 p-4">

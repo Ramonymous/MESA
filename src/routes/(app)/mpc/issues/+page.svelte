@@ -33,6 +33,10 @@
 	);
 </script>
 
+<svelte:head>
+	<title>Material Issues - MESA</title>
+</svelte:head>
+
 <PageHeader breadcrumbs={[{ label: 'MPC' }, { label: 'Issue Material' }]} />
 
 <div class="flex flex-1 flex-col gap-4 p-4">

@@ -23,6 +23,10 @@
 	);
 </script>
 
+<svelte:head>
+	<title>Split - MESA</title>
+</svelte:head>
+
 <PageHeader breadcrumbs={[{ label: 'Delivery' }, { label: 'Split Labels' }]} />
 
 <div class="flex flex-1 flex-col gap-4 p-4">

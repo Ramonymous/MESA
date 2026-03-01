@@ -33,6 +33,10 @@
 	const completedCount = $derived(data.workOrders.filter((w) => w.status === 'COMPLETED').length);
 </script>
 
+<svelte:head>
+	<title>Stamping Work Orders - MESA</title>
+</svelte:head>
+
 <PageHeader breadcrumbs={[{ label: 'Stamping' }, { label: 'Work Orders' }]} />
 
 <div class="flex flex-1 flex-col gap-4 p-4">

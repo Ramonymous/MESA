@@ -54,6 +54,10 @@
 	const totalLots = $derived(preview().reduce((s, p) => s + p.lots, 0));
 </script>
 
+<svelte:head>
+	<title>Welding WO - MESA</title>
+</svelte:head>
+
 <PageHeader
 	breadcrumbs={[
 		{ label: 'Planner' },

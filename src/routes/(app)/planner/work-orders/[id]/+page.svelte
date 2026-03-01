@@ -17,6 +17,7 @@
 
 	let { data }: { data: PageData } = $props();
 	const wo = $derived(data.wo);
+
 	const totalRepairEvaluated = $derived(
 		data.outputs.reduce(
 			(s, o) => s + (o.repair_status === 'COMPLETED' ? o.final_ok - o.quantity_ok : 0),
@@ -30,6 +31,10 @@
 		)
 	);
 </script>
+
+<svelte:head>
+	<title>{wo.wo_number} - MESA</title>
+</svelte:head>
 
 <PageHeader
 	breadcrumbs={[

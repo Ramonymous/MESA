@@ -62,6 +62,10 @@
 	});
 </script>
 
+<svelte:head>
+	<title>Blanking WO - MESA</title>
+</svelte:head>
+
 <PageHeader
 	breadcrumbs={[
 		{ label: 'Planner' },

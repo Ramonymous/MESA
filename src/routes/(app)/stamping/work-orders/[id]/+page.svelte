@@ -58,6 +58,10 @@
 	}
 </script>
 
+<svelte:head>
+	<title>{wo.wo_number} - MESA</title>
+</svelte:head>
+
 <PageHeader
 	breadcrumbs={[
 		{ label: 'Stamping' },

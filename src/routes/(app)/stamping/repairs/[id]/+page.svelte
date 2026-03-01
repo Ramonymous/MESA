@@ -14,6 +14,10 @@
 	const r = $derived(data.repair);
 </script>
 
+<svelte:head>
+	<title>Repair #{r.id} - MESA</title>
+</svelte:head>
+
 <PageHeader
 	breadcrumbs={[
 		{ label: 'Stamping' },

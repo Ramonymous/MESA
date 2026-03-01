@@ -26,6 +26,10 @@
 	let selectedLotId = $state('');
 </script>
 
+<svelte:head>
+	<title>Issue : {wo.wo_number} - MESA</title>
+</svelte:head>
+
 <PageHeader
 	breadcrumbs={[
 		{ label: 'Inventory' },

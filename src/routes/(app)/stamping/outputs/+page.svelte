@@ -53,6 +53,10 @@
 	}
 </script>
 
+<svelte:head>
+	<title>Production Outputs - MESA</title>
+</svelte:head>
+
 <PageHeader breadcrumbs={[{ label: 'Stamping' }, { label: 'Output History' }]} />
 
 <div class="flex flex-1 flex-col gap-4 p-4">

@@ -18,6 +18,10 @@
 	let selectedComponentId = $state('');
 </script>
 
+<svelte:head>
+	<title>{p.code} - MESA</title>
+</svelte:head>
+
 <PageHeader
 	breadcrumbs={[
 		{ label: 'Admin' },

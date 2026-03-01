@@ -84,6 +84,10 @@
 	);
 </script>
 
+<svelte:head>
+	<title>Stamping WO - MESA</title>
+</svelte:head>
+
 <PageHeader
 	breadcrumbs={[
 		{ label: 'Planner' },

@@ -47,6 +47,10 @@
 	}
 </script>
 
+<svelte:head>
+	<title>PC Store - MESA</title>
+</svelte:head>
+
 <PageHeader breadcrumbs={[{ label: 'Delivery' }, { label: 'PC Store' }]} />
 
 <div class="flex flex-1 flex-col gap-6 p-4">

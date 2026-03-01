@@ -104,6 +104,10 @@
 	}
 </script>
 
+<svelte:head>
+	<title>Traceability - MESA</title>
+</svelte:head>
+
 <PageHeader breadcrumbs={[{ label: 'Admin' }, { label: 'Traceability' }]} />
 
 <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">

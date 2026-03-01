@@ -28,6 +28,10 @@
 	let selectedLotId = $state('');
 </script>
 
+<svelte:head>
+	<title>Shipment : {s.shipment_number} - MESA</title>
+</svelte:head>
+
 <PageHeader
 	breadcrumbs={[
 		{ label: 'Delivery' },
