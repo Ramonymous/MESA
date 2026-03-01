@@ -4,9 +4,20 @@
 	import StatusBadge from '$lib/components/status-badge.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
+	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
-	import { Plus, Filter, X } from 'lucide-svelte';
+	import {
+		Plus,
+		Filter,
+		X,
+		ClipboardList,
+		Scissors,
+		Stamp,
+		Flame,
+		Search
+	} from '@lucide/svelte';
+	import { toast } from 'svelte-sonner';
 	import type { PageData } from './$types';
 
 	type WorkOrder = {
@@ -41,6 +52,12 @@
 	let dateFrom = $state(data.filters.dateFrom || '');
 	let dateTo = $state(data.filters.dateTo || '');
 	let showFilters = $state(false);
+	let cancelWoId: number | null = $state(null);
+
+	const totalCount = $derived(data.workOrders.length);
+	const draftCount = $derived(data.workOrders.filter((w) => w.status === 'DRAFT').length);
+	const inProgressCount = $derived(data.workOrders.filter((w) => w.status === 'IN_PROGRESS').length);
+	const completedCount = $derived(data.workOrders.filter((w) => w.status === 'COMPLETED').length);
 
 	function applyFilters() {
 		const params = new URLSearchParams();
@@ -63,38 +80,74 @@
 <PageHeader breadcrumbs={[{ label: 'Planner' }, { label: 'Work Orders' }]} />
 
 <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
-	<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-		<div>
-			<h2 class="text-lg font-semibold tracking-tight">Work Orders</h2>
-			<p class="text-sm text-muted-foreground">{data.workOrders.length} orders</p>
-		</div>
-		<div class="flex flex-wrap gap-2">
-			<Button variant="outline" size="sm" onclick={() => (showFilters = !showFilters)}>
-				<Filter class="mr-2 h-4 w-4" />
-				{showFilters ? 'Hide' : 'Show'} Filters
-			</Button>
-		</div>
+	<!-- Stat Cards -->
+	<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+		<Card.Root>
+			<Card.Content class="flex items-center gap-4 p-4">
+				<div class="rounded-lg bg-primary/10 p-2.5">
+					<ClipboardList class="h-5 w-5 text-primary" />
+				</div>
+				<div>
+					<p class="text-2xl font-bold">{totalCount}</p>
+					<p class="text-xs text-muted-foreground">Total WOs</p>
+				</div>
+			</Card.Content>
+		</Card.Root>
+		<Card.Root>
+			<Card.Content class="flex items-center gap-4 p-4">
+				<div class="rounded-lg bg-amber-500/10 p-2.5">
+					<Scissors class="h-5 w-5 text-amber-600" />
+				</div>
+				<div>
+					<p class="text-2xl font-bold">{draftCount}</p>
+					<p class="text-xs text-muted-foreground">Draft</p>
+				</div>
+			</Card.Content>
+		</Card.Root>
+		<Card.Root>
+			<Card.Content class="flex items-center gap-4 p-4">
+				<div class="rounded-lg bg-blue-500/10 p-2.5">
+					<Stamp class="h-5 w-5 text-blue-600" />
+				</div>
+				<div>
+					<p class="text-2xl font-bold">{inProgressCount}</p>
+					<p class="text-xs text-muted-foreground">In Progress</p>
+				</div>
+			</Card.Content>
+		</Card.Root>
+		<Card.Root>
+			<Card.Content class="flex items-center gap-4 p-4">
+				<div class="rounded-lg bg-green-500/10 p-2.5">
+					<Flame class="h-5 w-5 text-green-600" />
+				</div>
+				<div>
+					<p class="text-2xl font-bold">{completedCount}</p>
+					<p class="text-xs text-muted-foreground">Completed</p>
+				</div>
+			</Card.Content>
+		</Card.Root>
 	</div>
 
-	<div class="flex flex-wrap gap-2">
-		<a href="/planner/work-orders/new/blanking">
-			<Button variant="secondary" size="sm">
-				<Plus class="mr-2 h-4 w-4" />
-				+ Blanking
+	<!-- Actions Row -->
+	<div class="flex flex-wrap items-center justify-between gap-3">
+		<div class="flex flex-wrap gap-2">
+			<Button variant="secondary" size="sm" href="/planner/work-orders/new/blanking">
+				<Plus class="mr-1.5 h-4 w-4" />
+				Blanking
 			</Button>
-		</a>
-		<a href="/planner/work-orders/new/stamping">
-			<Button variant="secondary" size="sm">
-				<Plus class="mr-2 h-4 w-4" />
-				+ Stamping
+			<Button variant="secondary" size="sm" href="/planner/work-orders/new/stamping">
+				<Plus class="mr-1.5 h-4 w-4" />
+				Stamping
 			</Button>
-		</a>
-		<a href="/planner/work-orders/new/welding">
-			<Button variant="secondary" size="sm">
-				<Plus class="mr-2 h-4 w-4" />
-				+ Welding
+			<Button variant="secondary" size="sm" href="/planner/work-orders/new/welding">
+				<Plus class="mr-1.5 h-4 w-4" />
+				Welding
 			</Button>
-		</a>
+		</div>
+		<Button variant="outline" size="sm" onclick={() => (showFilters = !showFilters)}>
+			<Filter class="mr-2 h-4 w-4" />
+			{showFilters ? 'Hide' : 'Show'} Filters
+		</Button>
 	</div>
 
 	{#if showFilters}
@@ -103,7 +156,18 @@
 				<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
 					<div class="space-y-2">
 						<label class="text-xs font-medium text-muted-foreground" for="search">Search</label>
-						<Input id="search" type="text" bind:value={searchQuery} placeholder="WO number..." />
+						<div class="relative">
+							<Search
+								class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+							/>
+							<Input
+								id="search"
+								type="text"
+								bind:value={searchQuery}
+								placeholder="WO number..."
+								class="pl-9"
+							/>
+						</div>
 					</div>
 					<div class="space-y-2">
 						<label class="text-xs font-medium text-muted-foreground" for="type">Type</label>
@@ -132,7 +196,8 @@
 						</select>
 					</div>
 					<div class="space-y-2">
-						<label class="text-xs font-medium text-muted-foreground" for="dateFrom">Date From</label
+						<label class="text-xs font-medium text-muted-foreground" for="dateFrom"
+							>Date From</label
 						>
 						<Input id="dateFrom" type="date" bind:value={dateFrom} />
 					</div>
@@ -152,81 +217,118 @@
 		</Card.Root>
 	{/if}
 
+	<!-- Table -->
 	<Card.Root>
-		<Table.Root>
-			<Table.Header>
-				<Table.Row>
-					<Table.Head class="font-medium">WO Number</Table.Head>
-					<Table.Head class="font-medium">Type</Table.Head>
-					<Table.Head class="font-medium">Product/Group</Table.Head>
-					<Table.Head class="font-medium">Qty</Table.Head>
-					<Table.Head class="font-medium">Progress</Table.Head>
-					<Table.Head class="font-medium">Scheduled</Table.Head>
-					<Table.Head class="font-medium">Status</Table.Head>
-					<Table.Head class="font-medium">Created</Table.Head>
-					<Table.Head class="text-right font-medium">Actions</Table.Head>
-				</Table.Row>
-			</Table.Header>
-			<Table.Body>
-				{#each data.workOrders as wo}
+		<Card.Content class="p-0">
+			<Table.Root>
+				<Table.Header>
 					<Table.Row>
-						<Table.Cell class="font-mono font-medium">
-							<a href="/planner/work-orders/{wo.id}" class="text-primary hover:underline"
-								>{wo.wo_number}</a
+						<Table.Head>WO Number</Table.Head>
+						<Table.Head>Type</Table.Head>
+						<Table.Head>Product/Group</Table.Head>
+						<Table.Head>Qty</Table.Head>
+						<Table.Head>Progress</Table.Head>
+						<Table.Head>Scheduled</Table.Head>
+						<Table.Head>Status</Table.Head>
+						<Table.Head>Created</Table.Head>
+						<Table.Head class="text-right">Actions</Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each data.workOrders as wo}
+						<Table.Row>
+							<Table.Cell class="font-mono font-medium">
+								<a href="/planner/work-orders/{wo.id}" class="text-primary hover:underline"
+									>{wo.wo_number}</a
+								>
+							</Table.Cell>
+							<Table.Cell><StatusBadge status={wo.type} /></Table.Cell>
+							<Table.Cell class="font-mono text-xs"
+								>{wo.product_code ?? wo.group_name ?? '—'}</Table.Cell
 							>
-						</Table.Cell>
-						<Table.Cell><StatusBadge status={wo.type} /></Table.Cell>
-						<Table.Cell class="font-mono text-xs"
-							>{wo.product_code ?? wo.group_name ?? '—'}</Table.Cell
-						>
-						<Table.Cell>{wo.quantity.toLocaleString()}</Table.Cell>
-						<Table.Cell>
-							{#if wo.status === 'IN_PROGRESS' || wo.status === 'COMPLETED'}
-								<div class="flex items-center gap-2">
-									<div class="h-2 w-16 overflow-hidden rounded-full bg-muted">
-										<div
-											class="h-full {wo.progress === 100 ? 'bg-green-500' : 'bg-blue-500'}"
-											style="width: {wo.progress}%"
-										></div>
+							<Table.Cell>{wo.quantity.toLocaleString()}</Table.Cell>
+							<Table.Cell>
+								{#if wo.status === 'IN_PROGRESS' || wo.status === 'COMPLETED'}
+									<div class="flex items-center gap-2">
+										<div class="h-2 w-16 overflow-hidden rounded-full bg-muted">
+											<div
+												class="h-full {wo.progress === 100 ? 'bg-green-500' : 'bg-blue-500'}"
+												style="width: {wo.progress}%"
+											></div>
+										</div>
+										<span class="text-xs text-muted-foreground">{wo.progress}%</span>
 									</div>
-									<span class="text-xs text-muted-foreground">{wo.progress}%</span>
-								</div>
-							{:else}
-								<span class="text-xs text-muted-foreground">—</span>
-							{/if}
-						</Table.Cell>
-						<Table.Cell class="text-muted-foreground">{wo.scheduled_date}</Table.Cell>
-						<Table.Cell><StatusBadge status={wo.status} /></Table.Cell>
-						<Table.Cell class="text-muted-foreground">{wo.created_at}</Table.Cell>
-						<Table.Cell class="text-right">
-							{#if wo.status === 'DRAFT'}
-								<form method="POST" action="?/cancel" use:enhance class="inline">
-									<input type="hidden" name="id" value={wo.id} />
+								{:else}
+									<span class="text-xs text-muted-foreground">—</span>
+								{/if}
+							</Table.Cell>
+							<Table.Cell class="text-muted-foreground">{wo.scheduled_date}</Table.Cell>
+							<Table.Cell><StatusBadge status={wo.status} /></Table.Cell>
+							<Table.Cell class="text-muted-foreground">{wo.created_at}</Table.Cell>
+							<Table.Cell class="text-right">
+								{#if wo.status === 'DRAFT'}
 									<Button
 										variant="ghost"
 										size="sm"
-										onclick={(e) => {
-											if (!confirm('Cancel this work order?')) e.preventDefault();
-										}}
+										class="text-destructive hover:text-destructive"
+										onclick={() => (cancelWoId = wo.id)}
 									>
 										Cancel
 									</Button>
-								</form>
-							{/if}
-						</Table.Cell>
-					</Table.Row>
-				{:else}
-					<Table.Row>
-						<Table.Cell colspan={9} class="h-24 text-center text-muted-foreground">
-							{#if data.filters.search || data.filters.status || data.filters.type || data.filters.dateFrom || data.filters.dateTo}
-								No work orders match your filters.
-							{:else}
-								No work orders found.
-							{/if}
-						</Table.Cell>
-					</Table.Row>
-				{/each}
-			</Table.Body>
-		</Table.Root>
+								{/if}
+							</Table.Cell>
+						</Table.Row>
+					{:else}
+						<Table.Row>
+							<Table.Cell colspan={9} class="h-24 text-center">
+								<div class="flex flex-col items-center gap-2 text-muted-foreground">
+									<ClipboardList class="h-8 w-8 opacity-40" />
+									{#if data.filters.search || data.filters.status || data.filters.type || data.filters.dateFrom || data.filters.dateTo}
+										<p>No work orders match your filters.</p>
+									{:else}
+										<p>No work orders found.</p>
+									{/if}
+								</div>
+							</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		</Card.Content>
 	</Card.Root>
 </div>
+
+<AlertDialog.Root
+	open={cancelWoId !== null}
+	onOpenChange={(open) => {
+		if (!open) cancelWoId = null;
+	}}
+>
+	<AlertDialog.Content>
+		<AlertDialog.Header>
+			<AlertDialog.Title>Cancel Work Order</AlertDialog.Title>
+			<AlertDialog.Description>
+				Are you sure you want to cancel this work order? This action cannot be undone.
+			</AlertDialog.Description>
+		</AlertDialog.Header>
+		<AlertDialog.Footer>
+			<AlertDialog.Cancel>No, keep it</AlertDialog.Cancel>
+			<form
+				method="POST"
+				action="?/cancel"
+				use:enhance={() => {
+					return async ({ result, update }) => {
+						cancelWoId = null;
+						if (result.type === 'success') {
+							toast.success('Work order cancelled');
+						}
+						await update();
+					};
+				}}
+			>
+				<input type="hidden" name="id" value={cancelWoId} />
+				<AlertDialog.Action type="submit">Yes, cancel it</AlertDialog.Action>
+			</form>
+		</AlertDialog.Footer>
+	</AlertDialog.Content>
+</AlertDialog.Root>

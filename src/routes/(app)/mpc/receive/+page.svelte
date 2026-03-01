@@ -7,8 +7,9 @@
 	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
-	import { Plus, Trash2, PackageCheck, Printer } from 'lucide-svelte';
+	import { Plus, Trash2, PackageCheck, Printer, Search } from '@lucide/svelte';
 	import { printLot, printLots } from '$lib/utils/print';
+	import { toast } from 'svelte-sonner';
 	import type { PageData, ActionData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -17,6 +18,7 @@
 	let newLotIds: number[] = $state([]);
 	let printError = $state<string | null>(null);
 	let showPrintError = $state(false);
+	let historySearch = $state('');
 
 	function addRow() {
 		rows = [...rows, { product_id: '', qty: 1, supplier_lot_number: '' }];
@@ -35,24 +37,43 @@
 		return p?.category;
 	}
 
+	const filteredLots = $derived(
+		historySearch
+			? data.lots.filter((lot) => {
+					const q = historySearch.toLowerCase();
+					return (
+						lot.lot_number.toLowerCase().includes(q) ||
+						lot.product_code.toLowerCase().includes(q) ||
+						(lot.supplier ?? '').toLowerCase().includes(q) ||
+						(lot.supplier_lot_number ?? '').toLowerCase().includes(q)
+					);
+				})
+			: data.lots
+	);
+
 	$effect(() => {
 		if (form?.success && form?.newLots) {
 			newLotIds = form.newLots.map((l: any) => l.id);
+			toast.success(`Received ${form.newLots.length} lot(s) successfully`);
 		}
 	});
 
 	async function handlePrintLot(lotId: number) {
 		const result = await printLot(lotId);
-		if (!result.success && result.error) {
-			printError = result.error;
+		if (result.success) {
+			toast.success('Print job sent');
+		} else {
+			printError = result.error ?? 'Failed to print';
 			showPrintError = true;
 		}
 	}
 
 	async function handlePrintLots() {
 		const result = await printLots(newLotIds);
-		if (!result.success && result.error) {
-			printError = result.error;
+		if (result.success) {
+			toast.success(`Printed ${newLotIds.length} label(s)`);
+		} else {
+			printError = result.error ?? 'Failed to print';
 			showPrintError = true;
 		}
 	}
@@ -186,13 +207,27 @@
 
 	<Card.Root>
 		<Card.Header class="flex flex-row items-center justify-between">
-			<Card.Title>Received Lots History</Card.Title>
-			{#if newLotIds.length > 0}
-				<Button variant="outline" size="sm" onclick={handlePrintLots}>
-					<Printer class="mr-2 h-4 w-4" />
-					Print Labels ({newLotIds.length})
-				</Button>
-			{/if}
+			<div class="flex-1">
+				<Card.Title>Received Lots History</Card.Title>
+			</div>
+			<div class="flex items-center gap-2">
+				<div class="relative">
+					<Search
+						class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+					/>
+					<Input
+						placeholder="Search lots..."
+						class="h-8 w-48 pl-9 text-sm"
+						bind:value={historySearch}
+					/>
+				</div>
+				{#if newLotIds.length > 0}
+					<Button variant="outline" size="sm" onclick={handlePrintLots}>
+						<Printer class="mr-2 h-4 w-4" />
+						Print Labels ({newLotIds.length})
+					</Button>
+				{/if}
+			</div>
 		</Card.Header>
 		<Card.Content class="p-0">
 			<Table.Root>
@@ -205,27 +240,25 @@
 						<Table.Head class="font-medium">Supplier Lot</Table.Head>
 						<Table.Head class="text-right font-medium">Qty</Table.Head>
 						<Table.Head class="font-medium">Received</Table.Head>
-						<Table.Head class="font-medium">Print</Table.Head>
+						<Table.Head class="w-10"></Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
-					{#each data.lots as lot}
-						<Table.Row>
+					{#each filteredLots as lot}
+						<Table.Row class={newLotIds.includes(lot.id) ? 'bg-green-50' : ''}>
 							<Table.Cell class="font-mono text-xs">{lot.lot_number}</Table.Cell>
 							<Table.Cell class="font-mono text-xs">{lot.product_code}</Table.Cell>
 							<Table.Cell><StatusBadge status={lot.product_category} /></Table.Cell>
 							<Table.Cell class="text-muted-foreground">{lot.supplier ?? '—'}</Table.Cell>
-							<Table.Cell class="text-muted-foreground">{lot.supplier_lot_number ?? '—'}</Table.Cell
+							<Table.Cell class="text-muted-foreground"
+								>{lot.supplier_lot_number ?? '—'}</Table.Cell
 							>
 							<Table.Cell class="text-right">{lot.quantity.toLocaleString()}</Table.Cell>
 							<Table.Cell class="text-muted-foreground">{lot.received_date}</Table.Cell>
 							<Table.Cell>
-								<button
-									class="text-blue-600 hover:underline"
-									onclick={() => handlePrintLot(lot.id)}
-								>
-									Print
-								</button>
+								<Button variant="ghost" size="icon" onclick={() => handlePrintLot(lot.id)}>
+									<Printer class="h-4 w-4" />
+								</Button>
 							</Table.Cell>
 						</Table.Row>
 					{:else}

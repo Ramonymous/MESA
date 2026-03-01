@@ -1,8 +1,27 @@
 <script lang="ts">
 	import PageHeader from '$lib/components/page-header.svelte';
+	import * as Card from '$lib/components/ui/card';
+	import * as Table from '$lib/components/ui/table';
+	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
+	import { Scissors, Search } from '@lucide/svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
+
+	let searchQuery = $state('');
+
+	const filtered = $derived(
+		searchQuery
+			? data.lots.filter((lot) => {
+					const q = searchQuery.toLowerCase();
+					return (
+						lot.lot_number.toLowerCase().includes(q) ||
+						lot.product_code.toLowerCase().includes(q)
+					);
+				})
+			: data.lots
+	);
 </script>
 
 <PageHeader breadcrumbs={[{ label: 'Delivery' }, { label: 'Split Labels' }]} />
@@ -10,36 +29,57 @@
 <div class="flex flex-1 flex-col gap-4 p-4">
 	<div>
 		<h2 class="text-lg font-semibold">Lots Needing Split</h2>
-		<p class="text-sm text-muted-foreground">{data.lots.length} lots exceed standard packing quantity</p>
+		<p class="text-sm text-muted-foreground">
+			{data.lots.length} lots exceed standard packing quantity
+		</p>
 	</div>
 
-	<div class="rounded-lg border overflow-x-auto">
-		<table class="w-full text-sm">
-			<thead>
-				<tr class="border-b bg-muted/50">
-					<th class="px-4 py-3 text-left font-medium">Lot Number</th>
-					<th class="px-4 py-3 text-left font-medium">Product</th>
-					<th class="px-4 py-3 text-left font-medium">Qty</th>
-					<th class="px-4 py-3 text-left font-medium">Standard Packing</th>
-					<th class="px-4 py-3 text-right font-medium">Action</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each data.lots as lot}
-					{@const meta = lot.meta_data}
-					<tr class="border-b last:border-0 hover:bg-muted/30">
-						<td class="px-4 py-3 font-mono text-xs">{lot.lot_number}</td>
-						<td class="px-4 py-3 font-mono text-xs">{lot.product_code}</td>
-						<td class="px-4 py-3">{lot.quantity}</td>
-						<td class="px-4 py-3">{meta?.standard_packing ?? '—'}</td>
-						<td class="px-4 py-3 text-right">
-							<a href="/delivery/split/{lot.id}" class="text-xs text-blue-600 hover:underline">Split</a>
-						</td>
-					</tr>
-				{:else}
-					<tr><td colspan="5" class="px-4 py-8 text-center text-muted-foreground">No lots need splitting.</td></tr>
-				{/each}
-			</tbody>
-		</table>
+	<!-- Search -->
+	<div class="relative">
+		<Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+		<Input placeholder="Search lot number, product..." class="pl-9" bind:value={searchQuery} />
 	</div>
+
+	<!-- Table -->
+	<Card.Root>
+		<Card.Content class="p-0">
+			<Table.Root>
+				<Table.Header>
+					<Table.Row>
+						<Table.Head>Lot Number</Table.Head>
+						<Table.Head>Product</Table.Head>
+						<Table.Head>Qty</Table.Head>
+						<Table.Head>Standard Packing</Table.Head>
+						<Table.Head class="text-right">Action</Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each filtered as lot}
+						{@const meta = lot.meta_data}
+						<Table.Row>
+							<Table.Cell class="font-mono text-xs">{lot.lot_number}</Table.Cell>
+							<Table.Cell class="font-mono text-xs">{lot.product_code}</Table.Cell>
+							<Table.Cell>{lot.quantity}</Table.Cell>
+							<Table.Cell>{meta?.standard_packing ?? '—'}</Table.Cell>
+							<Table.Cell class="text-right">
+								<Button variant="ghost" size="sm" href="/delivery/split/{lot.id}">
+									<Scissors class="mr-1.5 h-3.5 w-3.5" />
+									Split
+								</Button>
+							</Table.Cell>
+						</Table.Row>
+					{:else}
+						<Table.Row>
+							<Table.Cell colspan={5} class="h-24 text-center">
+								<div class="flex flex-col items-center gap-2 text-muted-foreground">
+									<Scissors class="h-8 w-8 opacity-40" />
+									<p>No lots need splitting.</p>
+								</div>
+							</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		</Card.Content>
+	</Card.Root>
 </div>

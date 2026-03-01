@@ -2,82 +2,174 @@
 	import { enhance } from '$app/forms';
 	import PageHeader from '$lib/components/page-header.svelte';
 	import StatusBadge from '$lib/components/status-badge.svelte';
+	import * as Card from '$lib/components/ui/card';
+	import * as Table from '$lib/components/ui/table';
+	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
+	import { Wrench, Search, Clock, Play, CheckCircle } from '@lucide/svelte';
+	import { toast } from 'svelte-sonner';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
+
 	let filterStatus = $state('');
+	let searchQuery = $state('');
+
 	const filtered = $derived(
-		filterStatus ? data.repairs.filter((r) => r.status === filterStatus) : data.repairs
+		data.repairs.filter((r) => {
+			const matchStatus = filterStatus ? r.status === filterStatus : true;
+			const q = searchQuery.toLowerCase();
+			const matchSearch = q
+				? r.wo_number.toLowerCase().includes(q) ||
+					(r.product_code ?? '').toLowerCase().includes(q)
+				: true;
+			return matchStatus && matchSearch;
+		})
 	);
+
+	const pendingCount = $derived(data.repairs.filter((r) => r.status === 'PENDING').length);
+	const inRepairCount = $derived(data.repairs.filter((r) => r.status === 'IN_REPAIR').length);
+	const completedCount = $derived(data.repairs.filter((r) => r.status === 'COMPLETED').length);
 </script>
 
 <PageHeader breadcrumbs={[{ label: 'Stamping' }, { label: 'Repairs' }]} />
 
 <div class="flex flex-1 flex-col gap-4 p-4">
-	<div>
-		<h2 class="text-lg font-semibold">Repairs</h2>
+	<!-- Stat Cards -->
+	<div class="grid grid-cols-3 gap-4">
+		<Card.Root>
+			<Card.Content class="flex items-center gap-4 p-4">
+				<div class="rounded-lg bg-amber-500/10 p-2.5">
+					<Clock class="h-5 w-5 text-amber-600" />
+				</div>
+				<div>
+					<p class="text-2xl font-bold">{pendingCount}</p>
+					<p class="text-xs text-muted-foreground">Pending</p>
+				</div>
+			</Card.Content>
+		</Card.Root>
+		<Card.Root>
+			<Card.Content class="flex items-center gap-4 p-4">
+				<div class="rounded-lg bg-blue-500/10 p-2.5">
+					<Wrench class="h-5 w-5 text-blue-600" />
+				</div>
+				<div>
+					<p class="text-2xl font-bold">{inRepairCount}</p>
+					<p class="text-xs text-muted-foreground">In Repair</p>
+				</div>
+			</Card.Content>
+		</Card.Root>
+		<Card.Root>
+			<Card.Content class="flex items-center gap-4 p-4">
+				<div class="rounded-lg bg-green-500/10 p-2.5">
+					<CheckCircle class="h-5 w-5 text-green-600" />
+				</div>
+				<div>
+					<p class="text-2xl font-bold">{completedCount}</p>
+					<p class="text-xs text-muted-foreground">Completed</p>
+				</div>
+			</Card.Content>
+		</Card.Root>
 	</div>
 
-	<div class="flex gap-2">
-		{#each ['', 'PENDING', 'IN_REPAIR', 'COMPLETED'] as s}
-			<button
-				onclick={() => (filterStatus = s)}
-				class="rounded-full border px-3 py-1 text-xs {filterStatus === s
-					? 'bg-primary text-primary-foreground'
-					: 'hover:bg-muted'}">{s === '' ? 'All' : s}</button
-			>
-		{/each}
+	<!-- Search + Filter -->
+	<div class="flex flex-wrap items-center gap-3">
+		<div class="relative flex-1">
+			<Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+			<Input
+				placeholder="Search WO number, product..."
+				class="pl-9"
+				bind:value={searchQuery}
+			/>
+		</div>
+		<div class="flex gap-1.5">
+			{#each [{ value: '', label: 'All' }, { value: 'PENDING', label: 'Pending' }, { value: 'IN_REPAIR', label: 'In Repair' }, { value: 'COMPLETED', label: 'Completed' }] as s}
+				<Button
+					variant={filterStatus === s.value ? 'default' : 'outline'}
+					size="sm"
+					onclick={() => (filterStatus = s.value)}
+				>
+					{s.label}
+				</Button>
+			{/each}
+		</div>
 	</div>
 
-	<div class="overflow-x-auto rounded-lg border">
-		<table class="w-full text-sm">
-			<thead>
-				<tr class="border-b bg-muted/50">
-					<th class="px-4 py-3 text-left font-medium">Work Order</th>
-					<th class="px-4 py-3 text-left font-medium">Product</th>
-					<th class="px-4 py-3 text-left font-medium">Shift</th>
-					<th class="px-4 py-3 text-left font-medium">Qty In</th>
-					<th class="px-4 py-3 text-left font-medium">Date</th>
-					<th class="px-4 py-3 text-left font-medium">Status</th>
-					<th class="px-4 py-3 text-right font-medium">Actions</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each filtered as r}
-					<tr class="border-b last:border-0 hover:bg-muted/30">
-						<td class="px-4 py-3">
-							<a
-								href="/stamping/work-orders/{r.work_order_id}"
-								class="font-mono text-xs text-blue-600 hover:underline">{r.wo_number}</a
-							>
-						</td>
-						<td class="px-4 py-3 font-mono text-xs">{r.product_code ?? '—'}</td>
-						<td class="px-4 py-3">{r.shift}</td>
-						<td class="px-4 py-3">{r.quantity_in}</td>
-						<td class="px-4 py-3 text-muted-foreground">{r.recorded_at ?? '—'}</td>
-						<td class="px-4 py-3"><StatusBadge status={r.status} /></td>
-						<td class="flex justify-end gap-2 px-4 py-3 text-right">
-							{#if r.status === 'PENDING'}
-								<form method="POST" action="?/startRepair" use:enhance class="inline">
-									<input type="hidden" name="id" value={r.id} />
-									<button type="submit" class="text-xs text-blue-600 hover:underline">Start</button>
-								</form>
-							{/if}
-							{#if r.status === 'IN_REPAIR'}
-								<a href="/stamping/repairs/{r.id}" class="text-xs text-green-600 hover:underline"
-									>Complete</a
+	<!-- Table -->
+	<Card.Root>
+		<Card.Content class="p-0">
+			<Table.Root>
+				<Table.Header>
+					<Table.Row>
+						<Table.Head>Work Order</Table.Head>
+						<Table.Head>Product</Table.Head>
+						<Table.Head>Shift</Table.Head>
+						<Table.Head>Qty In</Table.Head>
+						<Table.Head>Date</Table.Head>
+						<Table.Head>Status</Table.Head>
+						<Table.Head class="text-right">Actions</Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each filtered as r}
+						<Table.Row>
+							<Table.Cell>
+								<a
+									href="/stamping/work-orders/{r.work_order_id}"
+									class="font-mono text-xs text-primary hover:underline">{r.wo_number}</a
 								>
-							{/if}
-						</td>
-					</tr>
-				{:else}
-					<tr
-						><td colspan="7" class="px-4 py-8 text-center text-muted-foreground"
-							>No repairs found.</td
-						></tr
-					>
-				{/each}
-			</tbody>
-		</table>
-	</div>
+							</Table.Cell>
+							<Table.Cell class="font-mono text-xs">{r.product_code ?? '—'}</Table.Cell>
+							<Table.Cell>
+								<span class="rounded bg-muted px-2 py-1 text-xs">{r.shift}</span>
+							</Table.Cell>
+							<Table.Cell>{r.quantity_in}</Table.Cell>
+							<Table.Cell class="text-muted-foreground">{r.recorded_at ?? '—'}</Table.Cell>
+							<Table.Cell><StatusBadge status={r.status} /></Table.Cell>
+							<Table.Cell class="text-right">
+								<div class="flex justify-end gap-1">
+									{#if r.status === 'PENDING'}
+										<form
+											method="POST"
+											action="?/startRepair"
+											use:enhance={() => {
+												return async ({ result, update }) => {
+													if (result.type === 'success') {
+														toast.success('Repair started');
+													}
+													await update();
+												};
+											}}
+											class="inline"
+										>
+											<input type="hidden" name="id" value={r.id} />
+											<Button variant="ghost" size="sm" type="submit">
+												<Play class="mr-1.5 h-3.5 w-3.5" />
+												Start
+											</Button>
+										</form>
+									{/if}
+									{#if r.status === 'IN_REPAIR'}
+										<Button variant="ghost" size="sm" href="/stamping/repairs/{r.id}">
+											<CheckCircle class="mr-1.5 h-3.5 w-3.5" />
+											Complete
+										</Button>
+									{/if}
+								</div>
+							</Table.Cell>
+						</Table.Row>
+					{:else}
+						<Table.Row>
+							<Table.Cell colspan={7} class="h-24 text-center">
+								<div class="flex flex-col items-center gap-2 text-muted-foreground">
+									<Wrench class="h-8 w-8 opacity-40" />
+									<p>No repairs found.</p>
+								</div>
+							</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		</Card.Content>
+	</Card.Root>
 </div>

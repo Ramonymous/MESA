@@ -2,92 +2,127 @@
 	import { enhance } from '$app/forms';
 	import PageHeader from '$lib/components/page-header.svelte';
 	import StatusBadge from '$lib/components/status-badge.svelte';
+	import * as Card from '$lib/components/ui/card';
+	import * as Table from '$lib/components/ui/table';
+	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
+	import { ScanBarcode, CheckCircle, Clock } from '@lucide/svelte';
+	import { toast } from 'svelte-sonner';
 	import type { PageData, ActionData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 	let lotInput = $state('');
+
+	$effect(() => {
+		if (form?.success) {
+			toast.success(`Lot scanned → ${form.store}`);
+		}
+	});
 </script>
 
 <PageHeader breadcrumbs={[{ label: 'Inventory' }, { label: 'Scan Receipt' }]} />
 
-<div class=" gap-flex flex-16 flex-col p-4">
+<div class="flex flex-1 flex-col gap-6 p-4">
 	<!-- Scan form -->
-	<div class="max-w-lg rounded-lg border p-4">
-		<h2 class="mb-3 font-semibold">Scan Lot</h2>
-		<p class="mb-3 text-sm text-muted-foreground">
-			SINGLE_PARTS → Line Store | FINISH_GOODS → PC Store
-		</p>
-		{#if form?.error}
-			<div class="mb-3 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-				{form.error}
-			</div>
-		{/if}
-		{#if form?.success}
-			<div class="mb-3 rounded-md bg-green-50 px-3 py-2 text-sm text-green-700">
-				Lot scanned successfully → <strong>{form.store}</strong>
-			</div>
-		{/if}
-		<form method="POST" action="?/scan" use:enhance class="flex gap-2">
-			<!-- svelte-ignore a11y_autofocus -->
-			<input
-				name="lot_number"
-				type="text"
-				required
-				bind:value={lotInput}
-				class="flex-1 rounded-md border bg-background px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-ring"
-				placeholder="Scan or enter lot number..."
-				autofocus
-			/>
-			<button
-				type="submit"
-				class="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-			>
-				Scan
-			</button>
-		</form>
-	</div>
+	<Card.Root class="max-w-lg">
+		<Card.Header>
+			<Card.Title class="flex items-center gap-2">
+				<ScanBarcode class="h-5 w-5" />
+				Scan Lot
+			</Card.Title>
+			<Card.Description>
+				SINGLE_PARTS → Line Store | FINISH_GOODS → PC Store
+			</Card.Description>
+		</Card.Header>
+		<Card.Content>
+			{#if form?.error}
+				<div class="mb-3 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+					{form.error}
+				</div>
+			{/if}
+			{#if form?.success}
+				<div class="mb-3 rounded-md bg-green-50 px-3 py-2 text-sm text-green-700">
+					Lot scanned successfully → <strong>{form.store}</strong>
+				</div>
+			{/if}
+			<form method="POST" action="?/scan" use:enhance class="flex gap-2">
+				<!-- svelte-ignore a11y_autofocus -->
+				<Input
+					name="lot_number"
+					type="text"
+					required
+					bind:value={lotInput}
+					class="flex-1 font-mono"
+					placeholder="Scan or enter lot number..."
+					autofocus
+				/>
+				<Button type="submit">Scan</Button>
+			</form>
+		</Card.Content>
+	</Card.Root>
 
 	<!-- Pending list -->
-	<div>
-		<h2 class="mb-2 font-semibold">Pending Confirmation</h2>
-		<div class="overflow-x-auto rounded-lg border">
-			<table class="w-full text-sm">
-				<thead>
-					<tr class="border-b bg-muted/50">
-						<th class="px-4 py-3 text-left font-medium">Lot Number</th>
-						<th class="px-4 py-3 text-left font-medium">Product</th>
-						<th class="px-4 py-3 text-left font-medium">Store</th>
-						<th class="px-4 py-3 text-left font-medium">Qty</th>
-						<th class="px-4 py-3 text-left font-medium">Scanned</th>
-						<th class="px-4 py-3 text-right font-medium">Action</th>
-					</tr>
-				</thead>
-				<tbody>
+	<Card.Root>
+		<Card.Header>
+			<Card.Title class="flex items-center gap-2">
+				<Clock class="h-4 w-4" />
+				Pending Confirmation
+			</Card.Title>
+		</Card.Header>
+		<Card.Content class="p-0">
+			<Table.Root>
+				<Table.Header>
+					<Table.Row>
+						<Table.Head>Lot Number</Table.Head>
+						<Table.Head>Product</Table.Head>
+						<Table.Head>Store</Table.Head>
+						<Table.Head>Qty</Table.Head>
+						<Table.Head>Scanned</Table.Head>
+						<Table.Head class="text-right">Action</Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
 					{#each data.pending as item}
-						<tr class="border-b last:border-0 hover:bg-muted/30">
-							<td class="px-4 py-3 font-mono text-xs">{item.lot_number}</td>
-							<td class="px-4 py-3 font-mono text-xs">{item.product_code}</td>
-							<td class="px-4 py-3"><StatusBadge status={item.store} /></td>
-							<td class="px-4 py-3">{item.quantity}</td>
-							<td class="px-4 py-3 text-muted-foreground">{item.scanned_at}</td>
-							<td class="px-4 py-3 text-right">
-								<form method="POST" action="?/confirmReceipt" use:enhance class="inline">
+						<Table.Row>
+							<Table.Cell class="font-mono text-xs">{item.lot_number}</Table.Cell>
+							<Table.Cell class="font-mono text-xs">{item.product_code}</Table.Cell>
+							<Table.Cell><StatusBadge status={item.store} /></Table.Cell>
+							<Table.Cell>{item.quantity}</Table.Cell>
+							<Table.Cell class="text-muted-foreground">{item.scanned_at}</Table.Cell>
+							<Table.Cell class="text-right">
+								<form
+									method="POST"
+									action="?/confirmReceipt"
+									use:enhance={() => {
+										return async ({ result, update }) => {
+											if (result.type === 'success') {
+												toast.success('Receipt confirmed');
+											}
+											await update();
+										};
+									}}
+									class="inline"
+								>
 									<input type="hidden" name="id" value={item.id} />
-									<button type="submit" class="text-xs text-green-600 hover:underline"
-										>Confirm</button
-									>
+									<Button variant="ghost" size="sm" type="submit">
+										<CheckCircle class="mr-1.5 h-3.5 w-3.5 text-green-600" />
+										Confirm
+									</Button>
 								</form>
-							</td>
-						</tr>
+							</Table.Cell>
+						</Table.Row>
 					{:else}
-						<tr
-							><td colspan="6" class="px-4 py-8 text-center text-muted-foreground"
-								>No pending items.</td
-							></tr
-						>
+						<Table.Row>
+							<Table.Cell colspan={6} class="h-24 text-center">
+								<div class="flex flex-col items-center gap-2 text-muted-foreground">
+									<ScanBarcode class="h-8 w-8 opacity-40" />
+									<p>No pending items.</p>
+								</div>
+							</Table.Cell>
+						</Table.Row>
 					{/each}
-				</tbody>
-			</table>
-		</div>
-	</div>
+				</Table.Body>
+			</Table.Root>
+		</Card.Content>
+	</Card.Root>
 </div>

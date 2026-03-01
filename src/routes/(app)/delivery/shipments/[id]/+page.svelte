@@ -2,120 +2,234 @@
 	import { enhance } from '$app/forms';
 	import PageHeader from '$lib/components/page-header.svelte';
 	import StatusBadge from '$lib/components/status-badge.svelte';
+	import * as Card from '$lib/components/ui/card';
+	import * as Table from '$lib/components/ui/table';
+	import * as AlertDialog from '$lib/components/ui/alert-dialog';
+	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
+	import { Label } from '$lib/components/ui/label';
+	import { Truck, Package, CheckCircle, Trash2 } from '@lucide/svelte';
+	import { toast } from 'svelte-sonner';
 	import type { PageData, ActionData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 	const s = $derived(data.shipment);
 	const canEdit = $derived(s.status === 'DRAFT');
+	let showShipConfirm = $state(false);
 </script>
 
-<PageHeader breadcrumbs={[
-	{ label: 'Delivery' },
-	{ label: 'Shipments', href: '/delivery/shipments' },
-	{ label: s.shipment_number }
-]} />
+<PageHeader
+	breadcrumbs={[
+		{ label: 'Delivery' },
+		{ label: 'Shipments', href: '/delivery/shipments' },
+		{ label: s.shipment_number }
+	]}
+/>
 
 <div class="flex flex-1 flex-col gap-6 p-4">
 	<!-- Shipment Header -->
-	<div class="rounded-lg border p-4">
-		<div class="flex items-center justify-between">
-			<div class="flex items-center gap-3">
-				<h2 class="font-semibold">{s.shipment_number}</h2>
-				<StatusBadge status={s.status} />
-			</div>
-			<div class="flex gap-2">
-				{#if s.status === 'DRAFT'}
-					<form method="POST" action="?/confirmShipment" use:enhance>
-						<button type="submit" class="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700">
-							Confirm
-						</button>
-					</form>
-				{/if}
-				{#if s.status === 'CONFIRMED'}
-					<form method="POST" action="?/shipShipment" use:enhance>
-						<button
-							type="submit"
-							onclick={(e) => { if (!confirm('Mark as shipped?')) e.preventDefault(); }}
-							class="rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700"
+	<Card.Root>
+		<Card.Header>
+			<div class="flex items-center justify-between">
+				<div>
+					<Card.Title class="flex items-center gap-2 font-mono text-xl">
+						<Truck class="h-5 w-5" />
+						{s.shipment_number}
+					</Card.Title>
+					<Card.Description>
+						Created {s.created_at}
+						{#if s.shipped_at}
+							· Shipped {s.shipped_at}
+						{/if}
+					</Card.Description>
+				</div>
+				<div class="flex items-center gap-2">
+					<StatusBadge status={s.status} />
+					{#if s.status === 'DRAFT'}
+						<form
+							method="POST"
+							action="?/confirmShipment"
+							use:enhance={() => {
+								return async ({ result, update }) => {
+									if (result.type === 'success') {
+										toast.success('Shipment confirmed');
+									}
+									await update();
+								};
+							}}
 						>
+							<Button type="submit" variant="default" class="bg-blue-600 hover:bg-blue-700">
+								<CheckCircle class="mr-1.5 h-4 w-4" />
+								Confirm
+							</Button>
+						</form>
+					{/if}
+					{#if s.status === 'CONFIRMED'}
+						<Button
+							variant="default"
+							class="bg-emerald-600 hover:bg-emerald-700"
+							onclick={() => (showShipConfirm = true)}
+						>
+							<Truck class="mr-1.5 h-4 w-4" />
 							Ship
-						</button>
-					</form>
-				{/if}
+						</Button>
+					{/if}
+				</div>
 			</div>
-		</div>
-		<dl class="mt-3 grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
-			<div><dt class="text-muted-foreground">Created</dt><dd>{s.created_at}</dd></div>
-			{#if s.shipped_at}
-				<div><dt class="text-muted-foreground">Shipped</dt><dd>{s.shipped_at}</dd></div>
-			{/if}
-		</dl>
-	</div>
+		</Card.Header>
+	</Card.Root>
 
 	{#if form?.error}
-		<div class="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{form.error}</div>
+		<div
+			class="rounded-md border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+		>
+			{form.error}
+		</div>
 	{/if}
 
+	<!-- Add item form -->
 	{#if canEdit}
-		<!-- Add item form -->
-		<div class="rounded-lg border p-4">
-			<h3 class="font-semibold mb-3">Add Items</h3>
-			<form method="POST" action="?/addItem" use:enhance class="flex gap-2 items-end">
-				<div class="flex-1 space-y-1">
-					<label class="text-xs font-medium text-muted-foreground">Lot (PC_STORE Active)
-					<select name="product_lot_id" required class="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring">
-						<option value="">Select lot...</option>
-						{#each data.availableLots as lot}
-							<option value={lot.id}>{lot.lot_number} ({lot.product_code}) — {lot.quantity}</option>
-						{/each}
-					</select>
-					</label>
-				</div>
-				<div class="w-24 space-y-1">
-					<label class="text-xs font-medium text-muted-foreground">Qty
-					<input name="quantity" type="number" min="1" required value="1" class="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring" />
-					</label>
-				</div>
-				<button type="submit" class="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Add</button>
-			</form>
-		</div>
+		<Card.Root>
+			<Card.Header>
+				<Card.Title class="flex items-center gap-2">
+					<Package class="h-4 w-4" />
+					Add Items
+				</Card.Title>
+			</Card.Header>
+			<Card.Content>
+				<form
+					method="POST"
+					action="?/addItem"
+					use:enhance={() => {
+						return async ({ result, update }) => {
+							if (result.type === 'success') {
+								toast.success('Item added to shipment');
+							}
+							await update();
+						};
+					}}
+					class="flex items-end gap-3"
+				>
+					<div class="flex-1 space-y-1.5">
+						<Label for="lot-select">Lot (PC_STORE Active)</Label>
+						<select
+							id="lot-select"
+							name="product_lot_id"
+							required
+							class="w-full rounded-md border bg-background px-3 py-2.5 text-sm"
+						>
+							<option value="">Select lot...</option>
+							{#each data.availableLots as lot}
+								<option value={lot.id}
+									>{lot.lot_number} ({lot.product_code}) — {lot.quantity}</option
+								>
+							{/each}
+						</select>
+					</div>
+					<div class="w-24 space-y-1.5">
+						<Label for="qty-input">Qty</Label>
+						<Input
+							id="qty-input"
+							name="quantity"
+							type="number"
+							min="1"
+							required
+							value="1"
+						/>
+					</div>
+					<Button type="submit">Add</Button>
+				</form>
+			</Card.Content>
+		</Card.Root>
 	{/if}
 
 	<!-- Items table -->
-	<div>
-		<h3 class="font-semibold mb-2">Items ({data.items.length})</h3>
-		<div class="rounded-lg border overflow-x-auto">
-			<table class="w-full text-sm">
-				<thead>
-					<tr class="border-b bg-muted/50">
-						<th class="px-4 py-3 text-left font-medium">Lot Number</th>
-						<th class="px-4 py-3 text-left font-medium">Product</th>
-						<th class="px-4 py-3 text-left font-medium">Quantity</th>
+	<Card.Root>
+		<Card.Header>
+			<Card.Title>Items ({data.items.length})</Card.Title>
+		</Card.Header>
+		<Card.Content class="p-0">
+			<Table.Root>
+				<Table.Header>
+					<Table.Row>
+						<Table.Head>Lot Number</Table.Head>
+						<Table.Head>Product</Table.Head>
+						<Table.Head>Quantity</Table.Head>
 						{#if canEdit}
-							<th class="px-4 py-3 text-right font-medium">Action</th>
+							<Table.Head class="text-right"></Table.Head>
 						{/if}
-					</tr>
-				</thead>
-				<tbody>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
 					{#each data.items as item}
-						<tr class="border-b last:border-0">
-							<td class="px-4 py-3 font-mono text-xs">{item.lot_number}</td>
-							<td class="px-4 py-3 font-mono text-xs">{item.product_code}</td>
-							<td class="px-4 py-3">{item.quantity}</td>
+						<Table.Row>
+							<Table.Cell class="font-mono text-xs">{item.lot_number}</Table.Cell>
+							<Table.Cell class="font-mono text-xs">{item.product_code}</Table.Cell>
+							<Table.Cell>{item.quantity}</Table.Cell>
 							{#if canEdit}
-								<td class="px-4 py-3 text-right">
-									<form method="POST" action="?/removeItem" use:enhance class="inline">
+								<Table.Cell class="text-right">
+									<form
+										method="POST"
+										action="?/removeItem"
+										use:enhance={() => {
+											return async ({ result, update }) => {
+												if (result.type === 'success') {
+													toast.success('Item removed');
+												}
+												await update();
+											};
+										}}
+										class="inline"
+									>
 										<input type="hidden" name="id" value={item.id} />
-										<button type="submit" class="text-xs text-red-600 hover:underline">Remove</button>
+										<Button variant="ghost" size="sm" type="submit">
+											<Trash2 class="h-3.5 w-3.5 text-destructive" />
+										</Button>
 									</form>
-								</td>
+								</Table.Cell>
 							{/if}
-						</tr>
+						</Table.Row>
 					{:else}
-						<tr><td colspan="4" class="px-4 py-8 text-center text-muted-foreground">No items yet.</td></tr>
+						<Table.Row>
+							<Table.Cell colspan={canEdit ? 4 : 3} class="h-24 text-center">
+								<div class="flex flex-col items-center gap-2 text-muted-foreground">
+									<Package class="h-8 w-8 opacity-40" />
+									<p>No items yet.</p>
+								</div>
+							</Table.Cell>
+						</Table.Row>
 					{/each}
-				</tbody>
-			</table>
-		</div>
-	</div>
+				</Table.Body>
+			</Table.Root>
+		</Card.Content>
+	</Card.Root>
 </div>
+
+<AlertDialog.Root open={showShipConfirm} onOpenChange={(open) => (showShipConfirm = open)}>
+	<AlertDialog.Content>
+		<AlertDialog.Header>
+			<AlertDialog.Title>Mark as Shipped</AlertDialog.Title>
+			<AlertDialog.Description>
+				Are you sure you want to mark this shipment as shipped? This action cannot be undone.
+			</AlertDialog.Description>
+		</AlertDialog.Header>
+		<AlertDialog.Footer>
+			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
+			<form
+				method="POST"
+				action="?/shipShipment"
+				use:enhance={() => {
+					return async ({ result, update }) => {
+						showShipConfirm = false;
+						if (result.type === 'success') {
+							toast.success('Shipment dispatched');
+						}
+						await update();
+					};
+				}}
+			>
+				<AlertDialog.Action type="submit">Yes, Ship</AlertDialog.Action>
+			</form>
+		</AlertDialog.Footer>
+	</AlertDialog.Content>
+</AlertDialog.Root>

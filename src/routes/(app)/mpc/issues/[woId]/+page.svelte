@@ -2,6 +2,13 @@
 	import { enhance } from '$app/forms';
 	import PageHeader from '$lib/components/page-header.svelte';
 	import StatusBadge from '$lib/components/status-badge.svelte';
+	import * as Card from '$lib/components/ui/card';
+	import * as Table from '$lib/components/ui/table';
+	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
+	import { Label } from '$lib/components/ui/label';
+	import { CheckCircle, Trash2, PackageOpen, ClipboardCheck } from '@lucide/svelte';
+	import { toast } from 'svelte-sonner';
 	import type { PageData, ActionData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -48,31 +55,35 @@
 
 <div class="flex flex-1 flex-col gap-6 p-4">
 	<!-- WO Info -->
-	<div class="rounded-lg border bg-card p-6">
-		<div class="flex items-start justify-between">
-			<div>
-				<h2 class="font-mono text-xl font-bold">{wo.wo_number}</h2>
-				<p class="mt-1 text-sm text-muted-foreground">
-					{wo.type} · {wo.product_code ?? wo.group_name ?? '—'}
-				</p>
+	<Card.Root>
+		<Card.Header>
+			<div class="flex items-start justify-between">
+				<div>
+					<Card.Title class="font-mono text-xl">{wo.wo_number}</Card.Title>
+					<Card.Description>
+						{wo.type} · {wo.product_code ?? wo.group_name ?? '—'}
+					</Card.Description>
+				</div>
+				<StatusBadge status={wo.status} />
 			</div>
-			<StatusBadge status={wo.status} />
-		</div>
-		<div class="mt-4 grid grid-cols-3 gap-4 text-sm">
-			<div class="rounded-lg bg-muted/50 p-3">
-				<p class="text-muted-foreground">Target Qty</p>
-				<p class="font-semibold">{wo.quantity.toLocaleString()}</p>
+		</Card.Header>
+		<Card.Content>
+			<div class="grid grid-cols-3 gap-4 text-sm">
+				<div class="rounded-lg bg-muted/50 p-3">
+					<p class="text-muted-foreground">Target Qty</p>
+					<p class="font-semibold">{wo.quantity.toLocaleString()}</p>
+				</div>
+				<div class="rounded-lg bg-muted/50 p-3">
+					<p class="text-muted-foreground">Type</p>
+					<p class="font-semibold">{wo.type}</p>
+				</div>
+				<div class="rounded-lg bg-muted/50 p-3">
+					<p class="text-muted-foreground">Output</p>
+					<p class="font-mono font-semibold">{wo.product_code ?? wo.group_name ?? '—'}</p>
+				</div>
 			</div>
-			<div class="rounded-lg bg-muted/50 p-3">
-				<p class="text-muted-foreground">Type</p>
-				<p class="font-semibold">{wo.type}</p>
-			</div>
-			<div class="rounded-lg bg-muted/50 p-3">
-				<p class="text-muted-foreground">Output</p>
-				<p class="font-mono font-semibold">{wo.product_code ?? wo.group_name ?? '—'}</p>
-			</div>
-		</div>
-	</div>
+		</Card.Content>
+	</Card.Root>
 
 	{#if form?.error}
 		<div
@@ -84,14 +95,17 @@
 
 	<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
 		<!-- Available Lots -->
-		<div class="rounded-lg border bg-card">
-			<div class="border-b px-6 py-4">
-				<h3 class="font-semibold">Available Lots</h3>
-				<p class="text-xs text-muted-foreground">
+		<Card.Root>
+			<Card.Header>
+				<Card.Title class="flex items-center gap-2">
+					<PackageOpen class="h-4 w-4" />
+					Available Lots
+				</Card.Title>
+				<Card.Description>
 					{canEdit ? 'Select lots to issue' : 'View available lots'}
-				</p>
-			</div>
-			<div class="p-4">
+				</Card.Description>
+			</Card.Header>
+			<Card.Content>
 				{#if data.requiredProductIds.length > 0}
 					<div
 						class="mb-3 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-700"
@@ -100,17 +114,27 @@
 					</div>
 				{/if}
 				{#if canEdit}
-					<form method="POST" action="?/addIssue" use:enhance class="space-y-3">
-						<div>
-							<label class="text-xs font-medium text-muted-foreground" for="lot-select"
-								>Select Lot</label
-							>
+					<form
+						method="POST"
+						action="?/addIssue"
+						use:enhance={() => {
+							return async ({ result, update }) => {
+								if (result.type === 'success') {
+									toast.success('Lot added to issue');
+								}
+								await update();
+							};
+						}}
+						class="space-y-3"
+					>
+						<div class="space-y-1.5">
+							<Label for="lot-select">Select Lot</Label>
 							<select
 								id="lot-select"
 								name="product_lot_id"
 								required
 								bind:value={selectedLotId}
-								class="mt-1 w-full rounded-md border bg-background px-3 py-2.5 text-sm"
+								class="w-full rounded-md border bg-background px-3 py-2.5 text-sm"
 							>
 								<option value="">Select lot...</option>
 								{#each data.availableLots as lot}
@@ -120,27 +144,21 @@
 								{/each}
 							</select>
 						</div>
-						<div>
-							<label class="text-xs font-medium text-muted-foreground" for="qty-input"
-								>Quantity {isCOIL(selectedLot?.product_category) ? '(pcs)' : ''}</label
+						<div class="space-y-1.5">
+							<Label for="qty-input"
+								>Quantity {isCOIL(selectedLot?.product_category) ? '(pcs)' : ''}</Label
 							>
-							<input
+							<Input
 								id="qty-input"
 								name="quantity"
 								type="number"
-								min="1"
-								max={selectedLot?.available_qty ?? selectedLot?.quantity ?? ''}
+								min={1}
+								max={selectedLot?.available_qty ?? selectedLot?.quantity ?? undefined}
 								required
 								value="1"
-								class="mt-1 w-full rounded-md border bg-background px-3 py-2.5 text-sm"
 							/>
 						</div>
-						<button
-							type="submit"
-							class="w-full rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-						>
-							Add to Issue
-						</button>
+						<Button type="submit" class="w-full">Add to Issue</Button>
 					</form>
 				{:else}
 					<div class="rounded-md bg-muted/50 p-4 text-center text-sm text-muted-foreground">
@@ -150,49 +168,63 @@
 				{#if data.availableLots.length === 0}
 					<p class="mt-4 text-center text-sm text-muted-foreground">No available lots found.</p>
 				{/if}
-			</div>
-		</div>
+			</Card.Content>
+		</Card.Root>
 
-		<!-- Draft Issues -->
-		<div class="rounded-lg border bg-card">
-			<div class="flex items-center justify-between border-b px-6 py-4">
-				<div>
-					<h3 class="font-semibold">Issued Lots</h3>
-					<p class="text-xs text-muted-foreground">
-						{canEdit ? 'Review before confirming' : 'Confirmed issues'}
-					</p>
-				</div>
-				{#if canEdit && hasDraft}
-					<form method="POST" action="?/confirmIssue" use:enhance>
-						<button
-							type="submit"
-							class="rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
+		<!-- Issued Lots -->
+		<Card.Root>
+			<Card.Header>
+				<div class="flex items-center justify-between">
+					<div>
+						<Card.Title class="flex items-center gap-2">
+							<ClipboardCheck class="h-4 w-4" />
+							Issued Lots
+						</Card.Title>
+						<Card.Description>
+							{canEdit ? 'Review before confirming' : 'Confirmed issues'}
+						</Card.Description>
+					</div>
+					{#if canEdit && hasDraft}
+						<form
+							method="POST"
+							action="?/confirmIssue"
+							use:enhance={() => {
+								return async ({ result, update }) => {
+									if (result.type === 'success') {
+										toast.success('Issues confirmed successfully');
+									}
+									await update();
+								};
+							}}
 						>
-							Confirm All
-						</button>
-					</form>
-				{/if}
-			</div>
-			<div class="overflow-x-auto">
-				<table class="w-full text-sm">
-					<thead>
-						<tr class="border-b bg-muted/50">
-							<th class="px-4 py-3 text-left font-medium">Lot Number</th>
-							<th class="px-4 py-3 text-left font-medium">Product</th>
-							<th class="px-4 py-3 text-right font-medium">Qty</th>
-							<th class="px-4 py-3 text-left font-medium">Status</th>
-							<th class="px-4 py-3 text-right font-medium"></th>
-						</tr>
-					</thead>
-					<tbody>
+							<Button type="submit" variant="default" class="bg-green-600 hover:bg-green-700">
+								<CheckCircle class="mr-1.5 h-4 w-4" />
+								Confirm All
+							</Button>
+						</form>
+					{/if}
+				</div>
+			</Card.Header>
+			<Card.Content class="p-0">
+				<Table.Root>
+					<Table.Header>
+						<Table.Row>
+							<Table.Head>Lot Number</Table.Head>
+							<Table.Head>Product</Table.Head>
+							<Table.Head class="text-right">Qty</Table.Head>
+							<Table.Head>Status</Table.Head>
+							<Table.Head class="text-right"></Table.Head>
+						</Table.Row>
+					</Table.Header>
+					<Table.Body>
 						{#each data.draftIssues as issue}
 							{@const pcsDisplay = getPcsDisplay({
 								quantity: issue.quantity,
 								weight_per_sheet: issue.weight_per_sheet
 							})}
-							<tr class="border-b last:border-0 hover:bg-muted/30">
-								<td class="px-4 py-3 font-mono text-xs">{issue.lot_number}</td>
-								<td class="px-4 py-3">
+							<Table.Row>
+								<Table.Cell class="font-mono text-xs">{issue.lot_number}</Table.Cell>
+								<Table.Cell>
 									<div class="flex items-center gap-2">
 										<span class="font-mono text-xs">{issue.product_code}</span>
 										{#if isCOIL(issue.product_category)}
@@ -201,32 +233,44 @@
 											>
 										{/if}
 									</div>
-								</td>
-								<td class="px-4 py-3 text-right font-medium">
+								</Table.Cell>
+								<Table.Cell class="text-right font-medium">
 									{isCOIL(issue.product_category) ? pcsDisplay : issue.quantity.toLocaleString()}
-								</td>
-								<td class="px-4 py-3"><StatusBadge status={issue.status} /></td>
-								<td class="px-4 py-3 text-right">
+								</Table.Cell>
+								<Table.Cell><StatusBadge status={issue.status} /></Table.Cell>
+								<Table.Cell class="text-right">
 									{#if issue.status === 'DRAFT'}
-										<form method="POST" action="?/removeIssue" use:enhance class="inline">
+										<form
+											method="POST"
+											action="?/removeIssue"
+											use:enhance={() => {
+												return async ({ result, update }) => {
+													if (result.type === 'success') {
+														toast.success('Issue removed');
+													}
+													await update();
+												};
+											}}
+											class="inline"
+										>
 											<input type="hidden" name="id" value={issue.id} />
-											<button type="submit" class="text-xs text-red-600 hover:underline"
-												>Remove</button
-											>
+											<Button variant="ghost" size="sm" type="submit">
+												<Trash2 class="h-3.5 w-3.5 text-destructive" />
+											</Button>
 										</form>
 									{/if}
-								</td>
-							</tr>
+								</Table.Cell>
+							</Table.Row>
 						{:else}
-							<tr
-								><td colspan="5" class="px-4 py-8 text-center text-muted-foreground"
-									>No lots issued yet.</td
-								></tr
-							>
+							<Table.Row>
+								<Table.Cell colspan={5} class="h-24 text-center text-muted-foreground">
+									No lots issued yet.
+								</Table.Cell>
+							</Table.Row>
 						{/each}
-					</tbody>
-				</table>
-			</div>
-		</div>
+					</Table.Body>
+				</Table.Root>
+			</Card.Content>
+		</Card.Root>
 	</div>
 </div>

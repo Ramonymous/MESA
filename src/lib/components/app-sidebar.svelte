@@ -14,7 +14,7 @@
 		ClipboardList,
 		PackageOpen,
 		ArrowLeftRight
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 
 	type User = {
 		id: number;
