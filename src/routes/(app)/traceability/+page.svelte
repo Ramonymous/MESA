@@ -4,6 +4,7 @@
 	import * as Card from '$lib/components/ui/card';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
+	import { goto } from '$app/navigation';
 	import {
 		Search,
 		Package,
@@ -26,11 +27,11 @@
 
 	function submitByLot() {
 		if (!lotInput.trim()) return;
-		window.location.href = `?lot=${encodeURIComponent(lotInput.trim())}`;
+		goto(`?lot=${encodeURIComponent(lotInput.trim())}`, { keepFocus: true });
 	}
 
 	function traceLot(lotNumber: string) {
-		window.location.href = `?lot=${encodeURIComponent(lotNumber)}`;
+		goto(`?lot=${encodeURIComponent(lotNumber)}`, { keepFocus: true });
 	}
 
 	function getStepIcon(type: TimelineStep['type']) {

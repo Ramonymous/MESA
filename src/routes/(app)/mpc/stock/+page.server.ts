@@ -1,6 +1,6 @@
 import { db } from '$lib/server/db/index';
 import { product_lots, products, work_order_issues } from '$lib/server/db/schema';
-import { eq, sql, desc, and } from 'drizzle-orm';
+import { eq, sql, desc, or } from 'drizzle-orm';
 import { requireRole } from '$lib/server/auth';
 import type { PageServerLoad } from './$types';
 
@@ -12,9 +12,32 @@ export const load: PageServerLoad = async ({ locals }) => {
 		'RAW_MATERIALS_BLANKING',
 		'RAW_MATERIALS_BLANKING_SEPARATING',
 		'RAW_MATERIALS_SHEET',
-		'RAW_MATERIALS_SHEET_SEPARATING',
-		'STANDARD_PARTS'
+		'RAW_MATERIALS_SHEET_SEPARATING'
 	];
+
+	const allProducts = await db
+		.select({
+			id: products.id,
+			code: products.code,
+			category: products.category,
+			meta_data: products.meta_data,
+			specs: sql<string>`concat(
+				COALESCE(${products.meta_data}->>'spec', ''), ' ',
+				COALESCE(${products.meta_data}->>'thickness', ''), ' x ',
+				COALESCE(${products.meta_data}->>'length', ''), ' x ',
+				COALESCE(${products.meta_data}->>'width', '')
+			)`
+		})
+		.from(products)
+		.where(
+			or(
+				eq(products.category, 'RAW_MATERIALS_COIL'),
+				eq(products.category, 'RAW_MATERIALS_BLANKING'),
+				eq(products.category, 'RAW_MATERIALS_BLANKING_SEPARATING'),
+				eq(products.category, 'RAW_MATERIALS_SHEET'),
+				eq(products.category, 'RAW_MATERIALS_SHEET_SEPARATING')
+			)
+		);
 
 	const allLots = await db
 		.select({
@@ -27,13 +50,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			received_date: product_lots.received_date,
 			supplier: product_lots.supplier,
 			supplier_lot_number: product_lots.supplier_lot_number,
-			source: product_lots.source,
-			specs: sql<string>`concat(
-				COALESCE(${products.meta_data}->>'spec', ''), ' ',
-				COALESCE(${products.meta_data}->>'thickness', ''), ' x ',
-				COALESCE(${products.meta_data}->>'length', ''), ' x ',
-				COALESCE(${products.meta_data}->>'width', '')
-			)`
+			source: product_lots.source
 		})
 		.from(product_lots)
 		.innerJoin(products, eq(product_lots.product_id, products.id))
@@ -57,23 +74,23 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const stockMap: Record<number, any> = {};
 	const lotsByProduct: Record<number, any[]> = {};
 
+	for (const product of allProducts) {
+		stockMap[product.id] = {
+			product_id: product.id,
+			product_code: product.code,
+			product_category: product.category,
+			specs: product.specs,
+			total_quantity: 0,
+			lot_count: 0
+		};
+		lotsByProduct[product.id] = [];
+	}
+
 	for (const lot of allLots) {
-		if (!rawMaterialCategories.includes(lot.product_category)) continue;
+		if (!stockMap[lot.product_id]) continue;
 
 		const availableQty = lot.quantity - (issuedQuantities[lot.id] || 0);
 		if (availableQty <= 0) continue;
-
-		if (!stockMap[lot.product_id]) {
-			stockMap[lot.product_id] = {
-				product_id: lot.product_id,
-				product_code: lot.product_code,
-				product_category: lot.product_category,
-				specs: lot.specs,
-				total_quantity: 0,
-				lot_count: 0
-			};
-			lotsByProduct[lot.product_id] = [];
-		}
 
 		stockMap[lot.product_id].total_quantity += availableQty;
 		stockMap[lot.product_id].lot_count++;

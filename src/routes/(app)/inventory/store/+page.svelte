@@ -3,53 +3,65 @@
 	import StatusBadge from '$lib/components/status-badge.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
+	import * as Dialog from '$lib/components/ui/dialog';
 	import { Input } from '$lib/components/ui/input';
-	import { Warehouse, Search, Package } from '@lucide/svelte';
+	import { Warehouse, Search } from '@lucide/svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
 	let searchQuery = $state('');
+	let openDialog: number | null = $state(null);
 
 	const filtered = $derived(
 		searchQuery
-			? data.store.filter((item) => {
+			? data.stock.filter((item) => {
 					const q = searchQuery.toLowerCase();
-					return (
-						item.lot_number.toLowerCase().includes(q) || item.product_code.toLowerCase().includes(q)
-					);
+					return item.product_code.toLowerCase().includes(q);
 				})
-			: data.store
+			: data.stock
 	);
 
-	const totalLots = $derived(data.store.length);
-	const totalQty = $derived(data.store.reduce((s, item) => s + item.quantity, 0));
+	const totalProducts = $derived(data.stock.length);
+	const totalQty = $derived(data.stock.reduce((sum, s) => sum + s.total_quantity, 0));
+	const totalLots = $derived(data.stock.reduce((sum, s) => sum + s.lot_count, 0));
 </script>
 
 <PageHeader breadcrumbs={[{ label: 'Inventory' }, { label: 'LINE Store' }]} />
 
 <div class="flex flex-1 flex-col gap-4 p-4">
 	<!-- Stat Cards -->
-	<div class="grid grid-cols-2 gap-4">
+	<div class="grid grid-cols-3 gap-4">
 		<Card.Root>
 			<Card.Content class="flex items-center gap-4 p-4">
 				<div class="rounded-lg bg-primary/10 p-2.5">
 					<Warehouse class="h-5 w-5 text-primary" />
 				</div>
 				<div>
-					<p class="text-2xl font-bold">{totalLots}</p>
-					<p class="text-xs text-muted-foreground">Active Lots</p>
+					<p class="text-2xl font-bold">{totalProducts}</p>
+					<p class="text-xs text-muted-foreground">Products</p>
 				</div>
 			</Card.Content>
 		</Card.Root>
 		<Card.Root>
 			<Card.Content class="flex items-center gap-4 p-4">
 				<div class="rounded-lg bg-amber-500/10 p-2.5">
-					<Package class="h-5 w-5 text-amber-600" />
+					<Warehouse class="h-5 w-5 text-amber-600" />
 				</div>
 				<div>
 					<p class="text-2xl font-bold">{totalQty.toLocaleString()}</p>
 					<p class="text-xs text-muted-foreground">Total Qty</p>
+				</div>
+			</Card.Content>
+		</Card.Root>
+		<Card.Root>
+			<Card.Content class="flex items-center gap-4 p-4">
+				<div class="rounded-lg bg-green-500/10 p-2.5">
+					<Warehouse class="h-5 w-5 text-green-600" />
+				</div>
+				<div>
+					<p class="text-2xl font-bold">{totalLots}</p>
+					<p class="text-xs text-muted-foreground">Total Lots</p>
 				</div>
 			</Card.Content>
 		</Card.Root>
@@ -58,34 +70,41 @@
 	<!-- Search -->
 	<div class="relative">
 		<Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-		<Input placeholder="Search lot number, product code..." class="pl-9" bind:value={searchQuery} />
+		<Input placeholder="Search product code..." class="pl-9" bind:value={searchQuery} />
 	</div>
 
-	<!-- Table -->
+	<!-- Stock Table -->
 	<Card.Root>
 		<Card.Content class="p-0">
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
-						<Table.Head>Lot Number</Table.Head>
-						<Table.Head>Product</Table.Head>
+						<Table.Head>Code</Table.Head>
 						<Table.Head>Category</Table.Head>
-						<Table.Head>Quantity</Table.Head>
-						<Table.Head>Confirmed</Table.Head>
+						<Table.Head class="text-right">Available Qty</Table.Head>
+						<Table.Head class="text-center">Total Lots</Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
 					{#each filtered as item}
 						<Table.Row>
-							<Table.Cell class="font-mono text-xs">{item.lot_number}</Table.Cell>
-							<Table.Cell class="font-mono text-xs">{item.product_code}</Table.Cell>
+							<Table.Cell class="font-mono font-medium">{item.product_code}</Table.Cell>
 							<Table.Cell><StatusBadge status={item.product_category} /></Table.Cell>
-							<Table.Cell>{item.quantity}</Table.Cell>
-							<Table.Cell class="text-muted-foreground">{item.confirmed_at ?? '—'}</Table.Cell>
+							<Table.Cell class="text-right font-medium"
+								>{item.total_quantity.toLocaleString()}</Table.Cell
+							>
+							<Table.Cell class="text-center">
+								<button
+									class="text-sm text-blue-600 hover:underline"
+									onclick={() => (openDialog = item.product_id)}
+								>
+									{item.lot_count} lot{item.lot_count > 1 ? 's' : ''}
+								</button>
+							</Table.Cell>
 						</Table.Row>
 					{:else}
 						<Table.Row>
-							<Table.Cell colspan={5} class="h-24 text-center">
+							<Table.Cell colspan={4} class="h-24 text-center">
 								<div class="flex flex-col items-center gap-2 text-muted-foreground">
 									<Warehouse class="h-8 w-8 opacity-40" />
 									<p>LINE Store is empty.</p>
@@ -98,3 +117,52 @@
 		</Card.Content>
 	</Card.Root>
 </div>
+
+{#each data.stock as item}
+	<Dialog.Root
+		open={openDialog === item.product_id}
+		onOpenChange={(open) => (open ? (openDialog = item.product_id) : (openDialog = null))}
+	>
+		<Dialog.Content class="max-w-2xl">
+			<Dialog.Header>
+				<Dialog.Title>Lots for {item.product_code}</Dialog.Title>
+				<Dialog.Description>
+					Total: {item.total_quantity.toLocaleString()}
+				</Dialog.Description>
+			</Dialog.Header>
+			<div class="max-h-[60vh] overflow-y-auto">
+				<Table.Root>
+					<Table.Header>
+						<Table.Row>
+							<Table.Head>Lot Number</Table.Head>
+							<Table.Head>Category</Table.Head>
+							<Table.Head class="text-right">Quantity</Table.Head>
+							<Table.Head>Confirmed</Table.Head>
+						</Table.Row>
+					</Table.Header>
+					<Table.Body>
+						{#each data.lotsByProduct[item.product_id] ?? [] as lot}
+							<Table.Row>
+								<Table.Cell class="font-mono text-xs">{lot.lot_number}</Table.Cell>
+								<Table.Cell><StatusBadge status={lot.product_category} /></Table.Cell>
+								<Table.Cell class="text-right font-medium"
+									>{lot.quantity.toLocaleString()}</Table.Cell
+								>
+								<Table.Cell class="text-muted-foreground">{lot.confirmed_at ?? '—'}</Table.Cell>
+							</Table.Row>
+						{:else}
+							<Table.Row>
+								<Table.Cell colspan={4} class="h-16 text-center text-muted-foreground">
+									No lots found.
+								</Table.Cell>
+							</Table.Row>
+						{/each}
+					</Table.Body>
+				</Table.Root>
+			</div>
+			<Dialog.Footer>
+				<button class="btn" onclick={() => (openDialog = null)}>Close</button>
+			</Dialog.Footer>
+		</Dialog.Content>
+	</Dialog.Root>
+{/each}
