@@ -78,6 +78,7 @@
 	],
 	"dependencies": {
 		"jspdf": "^4.2.0",
-		"postgres": "^3.4.8"
+		"postgres": "^3.4.8",
+		"qrcode": "^1.5.4"
 	}
 }

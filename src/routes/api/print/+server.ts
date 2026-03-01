@@ -5,9 +5,10 @@ import {
 	work_orders,
 	work_order_planned_lots,
 	repairs,
-	work_order_outputs
+	work_order_outputs,
+	work_order_issues
 } from '$lib/server/db/schema';
-import { eq, inArray, sql, and } from 'drizzle-orm';
+import { eq, inArray, sql, and, or } from 'drizzle-orm';
 import { generateLotLabel, generateMultipleLabels, generateWOLabel } from '$lib/server/print';
 import { requireRole } from '$lib/server/auth';
 import type { RequestHandler } from './$types';
@@ -23,9 +24,22 @@ async function canPrintLot(lotId: number): Promise<{ canPrint: boolean; message?
 		.limit(1);
 
 	if (!lot) return { canPrint: false, message: 'Lot not found' };
-	if (lot.source === 'PURCHASED') return { canPrint: true };
 
-	if (lot.work_order_output_id) {
+	// Check if lot has been issued to any WO (CONFIRMED status)
+	const issued = await db
+		.select({ id: work_order_issues.id })
+		.from(work_order_issues)
+		.where(
+			and(eq(work_order_issues.product_lot_id, lotId), eq(work_order_issues.status, 'CONFIRMED'))
+		)
+		.limit(1);
+
+	if (issued.length > 0) {
+		return { canPrint: false, message: 'Cannot print: material already issued to work order' };
+	}
+
+	// For produced materials, check repair status
+	if (lot.source === 'PRODUCED' && lot.work_order_output_id) {
 		const pendingRepairs = await db
 			.select({ id: repairs.id })
 			.from(repairs)
@@ -95,7 +109,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 					.filter(Boolean)
 					.join(' ') || '-';
 
-			const doc = generateLotLabel({
+			const doc = await generateLotLabel({
 				lot_number: lot.lot_number,
 				product_code: product?.code || '',
 				category: product?.category || '',
@@ -167,7 +181,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				})
 			);
 
-			const doc = generateMultipleLabels(labels);
+			const doc = await generateMultipleLabels(labels);
 			const pdf = doc.output('blob');
 			return new Response(pdf, {
 				headers: {
@@ -183,7 +197,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			const quantity = Number(formData.get('quantity'));
 			if (!woNumber) return new Response('Missing wo_number', { status: 400 });
 
-			const doc = generateWOLabel(woNumber, woType, quantity);
+			const doc = await generateWOLabel(woNumber, woType, quantity);
 			const pdf = doc.output('blob');
 			return new Response(pdf, {
 				headers: {
@@ -222,7 +236,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				})
 			);
 
-			const doc = generateMultipleLabels(labels);
+			const doc = await generateMultipleLabels(labels);
 			const pdf = doc.output('blob');
 			return new Response(pdf, {
 				headers: {

@@ -4,6 +4,7 @@
 	import StatusBadge from '$lib/components/status-badge.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
+	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Plus, Trash2, PackageCheck, Printer } from 'lucide-svelte';
@@ -14,6 +15,8 @@
 
 	let rows = $state([{ product_id: '', qty: 1, supplier_lot_number: '' }]);
 	let newLotIds: number[] = $state([]);
+	let printError = $state<string | null>(null);
+	let showPrintError = $state(false);
 
 	function addRow() {
 		rows = [...rows, { product_id: '', qty: 1, supplier_lot_number: '' }];
@@ -37,6 +40,22 @@
 			newLotIds = form.newLots.map((l: any) => l.id);
 		}
 	});
+
+	async function handlePrintLot(lotId: number) {
+		const result = await printLot(lotId);
+		if (!result.success && result.error) {
+			printError = result.error;
+			showPrintError = true;
+		}
+	}
+
+	async function handlePrintLots() {
+		const result = await printLots(newLotIds);
+		if (!result.success && result.error) {
+			printError = result.error;
+			showPrintError = true;
+		}
+	}
 </script>
 
 <PageHeader breadcrumbs={[{ label: 'MPC' }, { label: 'Receive Material' }]} />
@@ -169,7 +188,7 @@
 		<Card.Header class="flex flex-row items-center justify-between">
 			<Card.Title>Received Lots History</Card.Title>
 			{#if newLotIds.length > 0}
-				<Button variant="outline" size="sm" onclick={() => printLots(newLotIds)}>
+				<Button variant="outline" size="sm" onclick={handlePrintLots}>
 					<Printer class="mr-2 h-4 w-4" />
 					Print Labels ({newLotIds.length})
 				</Button>
@@ -201,7 +220,10 @@
 							<Table.Cell class="text-right">{lot.quantity.toLocaleString()}</Table.Cell>
 							<Table.Cell class="text-muted-foreground">{lot.received_date}</Table.Cell>
 							<Table.Cell>
-								<button class="text-blue-600 hover:underline" onclick={() => printLot(lot.id)}>
+								<button
+									class="text-blue-600 hover:underline"
+									onclick={() => handlePrintLot(lot.id)}
+								>
 									Print
 								</button>
 							</Table.Cell>
@@ -217,4 +239,18 @@
 			</Table.Root>
 		</Card.Content>
 	</Card.Root>
+
+	<AlertDialog.Root open={showPrintError} onOpenChange={(open) => (showPrintError = open)}>
+		<AlertDialog.Content>
+			<AlertDialog.Header>
+				<AlertDialog.Title>Cannot Print</AlertDialog.Title>
+				<AlertDialog.Description>
+					{printError}
+				</AlertDialog.Description>
+			</AlertDialog.Header>
+			<AlertDialog.Footer>
+				<AlertDialog.Action onclick={() => (showPrintError = false)}>OK</AlertDialog.Action>
+			</AlertDialog.Footer>
+		</AlertDialog.Content>
+	</AlertDialog.Root>
 </div>
