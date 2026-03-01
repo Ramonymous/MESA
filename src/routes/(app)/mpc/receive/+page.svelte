@@ -6,12 +6,14 @@
 	import * as Table from '$lib/components/ui/table';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
-	import { Plus, Trash2, PackageCheck } from 'lucide-svelte';
+	import { Plus, Trash2, PackageCheck, Printer } from 'lucide-svelte';
+	import { printLot, printLots } from '$lib/utils/print';
 	import type { PageData, ActionData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
 	let rows = $state([{ product_id: '', qty: 1, supplier_lot_number: '' }]);
+	let newLotIds: number[] = $state([]);
 
 	function addRow() {
 		rows = [...rows, { product_id: '', qty: 1, supplier_lot_number: '' }];
@@ -29,6 +31,12 @@
 		const p = data.rawMaterialProducts.find((p) => String(p.id) === productId);
 		return p?.category;
 	}
+
+	$effect(() => {
+		if (form?.success && form?.newLots) {
+			newLotIds = form.newLots.map((l: any) => l.id);
+		}
+	});
 </script>
 
 <PageHeader breadcrumbs={[{ label: 'MPC' }, { label: 'Receive Material' }]} />
@@ -158,8 +166,14 @@
 	</form>
 
 	<Card.Root>
-		<Card.Header>
+		<Card.Header class="flex flex-row items-center justify-between">
 			<Card.Title>Received Lots History</Card.Title>
+			{#if newLotIds.length > 0}
+				<Button variant="outline" size="sm" onclick={() => printLots(newLotIds)}>
+					<Printer class="mr-2 h-4 w-4" />
+					Print Labels ({newLotIds.length})
+				</Button>
+			{/if}
 		</Card.Header>
 		<Card.Content class="p-0">
 			<Table.Root>
@@ -172,6 +186,7 @@
 						<Table.Head class="font-medium">Supplier Lot</Table.Head>
 						<Table.Head class="text-right font-medium">Qty</Table.Head>
 						<Table.Head class="font-medium">Received</Table.Head>
+						<Table.Head class="font-medium">Print</Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
@@ -185,10 +200,15 @@
 							>
 							<Table.Cell class="text-right">{lot.quantity.toLocaleString()}</Table.Cell>
 							<Table.Cell class="text-muted-foreground">{lot.received_date}</Table.Cell>
+							<Table.Cell>
+								<button class="text-blue-600 hover:underline" onclick={() => printLot(lot.id)}>
+									Print
+								</button>
+							</Table.Cell>
 						</Table.Row>
 					{:else}
 						<Table.Row>
-							<Table.Cell colspan={7} class="h-24 text-center text-muted-foreground">
+							<Table.Cell colspan={8} class="h-24 text-center text-muted-foreground">
 								No received lots yet.
 							</Table.Cell>
 						</Table.Row>

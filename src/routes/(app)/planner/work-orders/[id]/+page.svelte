@@ -5,6 +5,18 @@
 
 	let { data }: { data: PageData } = $props();
 	const wo = $derived(data.wo);
+	const totalRepairEvaluated = $derived(
+		data.outputs.reduce(
+			(s, o) => s + (o.repair_status === 'COMPLETED' ? o.final_ok - o.quantity_ok : 0),
+			0
+		)
+	);
+	const totalNgEvaluated = $derived(
+		data.outputs.reduce(
+			(s, o) => s + (o.repair_status === 'COMPLETED' ? o.final_ng - o.quantity_ng : 0),
+			0
+		)
+	);
 </script>
 
 <PageHeader
@@ -95,6 +107,21 @@
 					<p class="text-xs text-muted-foreground">Total</p>
 				</div>
 			</div>
+			{#if totalRepairEvaluated > 0 || totalNgEvaluated > 0}
+				<div class="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3">
+					<p class="text-sm font-medium text-blue-800">Repair Evaluation Results</p>
+					<p class="text-sm text-blue-600">
+						Evaluated: OK {totalRepairEvaluated} / NG {totalNgEvaluated}
+						{#if data.summary.totalRepair + data.summary.totalNg > totalRepairEvaluated + totalNgEvaluated}
+							<span class="ml-2 text-orange-600">
+								(Pending: {data.summary.totalRepair +
+									data.summary.totalNg -
+									(totalRepairEvaluated + totalNgEvaluated)})
+							</span>
+						{/if}
+					</p>
+				</div>
+			{/if}
 		</div>
 	{/if}
 
@@ -184,6 +211,7 @@
 						<th class="px-6 py-3 text-right font-medium">OK</th>
 						<th class="px-6 py-3 text-right font-medium">Repair</th>
 						<th class="px-6 py-3 text-right font-medium">NG</th>
+						<th class="px-6 py-3 text-left font-medium">Repair Status</th>
 						<th class="px-6 py-3 text-left font-medium">Recorded</th>
 					</tr>
 				</thead>
@@ -196,19 +224,32 @@
 								><span class="rounded bg-muted px-2 py-1 text-xs">{out.shift}</span></td
 							>
 							<td class="px-6 py-3 text-right font-medium text-green-600"
-								>{out.quantity_ok.toLocaleString()}</td
+								>{out.final_ok.toLocaleString()}</td
 							>
 							<td class="px-6 py-3 text-right font-medium text-amber-600"
-								>{out.quantity_repair.toLocaleString()}</td
+								>{out.pending_repair > 0 ? out.pending_repair.toLocaleString() : '—'}</td
 							>
 							<td class="px-6 py-3 text-right font-medium text-red-600"
-								>{out.quantity_ng.toLocaleString()}</td
+								>{out.final_ng > 0 ? out.final_ng.toLocaleString() : '—'}</td
 							>
+							<td class="px-6 py-3">
+								{#if out.repair_status && out.repair_status !== 'COMPLETED'}
+									<span
+										class="rounded px-2 py-1 text-xs {out.repair_status === 'IN_REPAIR'
+											? 'bg-blue-100 text-blue-800'
+											: 'bg-yellow-100 text-yellow-800'}"
+									>
+										{out.repair_status}
+									</span>
+								{:else}
+									<span class="text-muted-foreground">—</span>
+								{/if}
+							</td>
 							<td class="px-6 py-3 text-muted-foreground">{out.recorded_at}</td>
 						</tr>
 					{:else}
 						<tr
-							><td colspan="7" class="px-6 py-8 text-center text-muted-foreground"
+							><td colspan={8} class="px-6 py-8 text-center text-muted-foreground"
 								>No outputs recorded yet.</td
 							></tr
 						>

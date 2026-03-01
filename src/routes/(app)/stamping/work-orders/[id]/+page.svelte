@@ -213,6 +213,7 @@
 						<th class="px-4 py-3 text-left font-medium">OK</th>
 						<th class="px-4 py-3 text-left font-medium">Repair</th>
 						<th class="px-4 py-3 text-left font-medium">NG</th>
+						<th class="px-4 py-3 text-left font-medium">Repair Status</th>
 						<th class="px-4 py-3 text-left font-medium">Date</th>
 					</tr>
 				</thead>
@@ -222,14 +223,29 @@
 							<td class="px-4 py-3 font-mono text-xs">{out.lot_number}</td>
 							<td class="px-4 py-3 font-mono text-xs">{out.product_code ?? '—'}</td>
 							<td class="px-4 py-3">{out.shift}</td>
-							<td class="px-4 py-3 text-green-600">{out.quantity_ok}</td>
-							<td class="px-4 py-3 text-amber-600">{out.quantity_repair}</td>
-							<td class="px-4 py-3 text-red-600">{out.quantity_ng}</td>
+							<td class="px-4 py-3 text-green-600">{out.final_ok}</td>
+							<td class="px-4 py-3 text-amber-600"
+								>{out.pending_repair > 0 ? out.pending_repair : '—'}</td
+							>
+							<td class="px-4 py-3 text-red-600">{out.final_ng > 0 ? out.final_ng : '—'}</td>
+							<td class="px-4 py-3">
+								{#if out.repair_status && out.repair_status !== 'COMPLETED'}
+									<span
+										class="rounded px-2 py-1 text-xs {out.repair_status === 'IN_REPAIR'
+											? 'bg-blue-100 text-blue-700'
+											: 'bg-yellow-100 text-yellow-700'}"
+									>
+										{out.repair_status}
+									</span>
+								{:else}
+									<span class="text-muted-foreground">—</span>
+								{/if}
+							</td>
 							<td class="px-4 py-3 text-muted-foreground">{out.recorded_at}</td>
 						</tr>
 					{:else}
 						<tr
-							><td colspan="7" class="px-4 py-6 text-center text-muted-foreground"
+							><td colspan="8" class="px-4 py-6 text-center text-muted-foreground"
 								>No outputs recorded yet.</td
 							></tr
 						>

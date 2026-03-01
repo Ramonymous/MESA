@@ -7,9 +7,10 @@ import {
 	work_order_issues,
 	shipments,
 	shipment_items,
-	repairs
+	repairs,
+	inventories
 } from '$lib/server/db/schema';
-import { eq, and, isNotNull, sql } from 'drizzle-orm';
+import { eq, and, isNotNull, sql, inArray } from 'drizzle-orm';
 import { requireRole } from '$lib/server/auth';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -18,6 +19,7 @@ type TraceNode = {
 	product_code: string;
 	product_category: string;
 	quantity: number;
+	repair_quantity: number | null;
 	source: 'PURCHASED' | 'PRODUCED' | 'REPAIR';
 	supplier: string | null;
 	supplier_lot_number: string | null;
@@ -29,12 +31,19 @@ type TraceNode = {
 	is_repair: boolean;
 	original_output_lot: string | null;
 	is_leaf: boolean;
+	weight_per_sheet: number | null;
+	qty_per_sheet: number | null;
+	specs: string;
 	children: TraceNode[];
 };
 
 async function getProductInfo(productId: number) {
 	const [product] = await db
-		.select({ code: products.code, category: products.category })
+		.select({
+			code: products.code,
+			category: products.category,
+			meta_data: products.meta_data
+		})
 		.from(products)
 		.where(eq(products.id, productId));
 	return product;
@@ -161,6 +170,7 @@ async function traceLot(lotId: number): Promise<TraceNode> {
 								product_code: product.code,
 								product_category: product.category,
 								quantity: rLot.quantity,
+								repair_quantity: rLot.quantity,
 								source: 'REPAIR',
 								supplier: null,
 								supplier_lot_number: null,
@@ -172,6 +182,9 @@ async function traceLot(lotId: number): Promise<TraceNode> {
 								is_repair: true,
 								original_output_lot: output.lot_number,
 								is_leaf: true,
+								weight_per_sheet: null,
+								qty_per_sheet: null,
+								specs: '-',
 								children: []
 							});
 						}
@@ -187,11 +200,61 @@ async function traceLot(lotId: number): Promise<TraceNode> {
 		displaySource = 'REPAIR';
 	}
 
+	// Extract material conversion info from product meta_data
+	const meta = product.meta_data as Record<string, unknown> | null;
+	const weightPerSheet = meta?.weight_per_sheet ? Number(meta.weight_per_sheet) : null;
+	const qtyPerSheet = meta?.qty_per_sheet ? Number(meta.qty_per_sheet) : null;
+
+	// Build specs string from meta_data
+	const specs =
+		[
+			meta?.spec || '',
+			meta?.thickness ? `${meta.thickness}mm` : '',
+			meta?.width ? `W${meta.width}` : '',
+			meta?.length ? `L${meta.length}` : '',
+			meta?.pitch ? `P${meta.pitch}` : ''
+		]
+			.filter(Boolean)
+			.join(' ') || '-';
+
+	// Get repair quantity if this is a repair lot OR if there are repair lots from this output
+	let repairQty: number | null = null;
+	if (lot.work_order_output_id) {
+		// Check if this lot itself is a repair
+		if (is_repair) {
+			const [rep] = await db
+				.select({ quantity_ok: repairs.quantity_ok })
+				.from(repairs)
+				.innerJoin(work_order_outputs, eq(repairs.work_order_output_id, work_order_outputs.id))
+				.where(eq(work_order_outputs.id, lot.work_order_output_id))
+				.limit(1);
+			repairQty = rep?.quantity_ok ?? null;
+		} else {
+			// Check if there are repair lots from this output (for production lots)
+			const repairLots = await db
+				.select({ quantity: product_lots.quantity, lot_number: product_lots.lot_number })
+				.from(product_lots)
+				.where(
+					and(
+						eq(product_lots.work_order_output_id, lot.work_order_output_id),
+						isNotNull(product_lots.work_order_output_id)
+					)
+				);
+			const totalRepairs = repairLots
+				.filter((l) => l.lot_number.startsWith('RPR-'))
+				.reduce((sum, l) => sum + l.quantity, 0);
+			if (totalRepairs > 0) {
+				repairQty = totalRepairs;
+			}
+		}
+	}
+
 	return {
 		lot_number: lot.lot_number,
 		product_code: product.code,
 		product_category: product.category,
 		quantity: lot.quantity,
+		repair_quantity: repairQty,
 		source: displaySource,
 		supplier: lot.supplier,
 		supplier_lot_number: lot.supplier_lot_number,
@@ -203,6 +266,9 @@ async function traceLot(lotId: number): Promise<TraceNode> {
 		is_repair,
 		original_output_lot,
 		is_leaf,
+		weight_per_sheet: weightPerSheet,
+		qty_per_sheet: qtyPerSheet,
+		specs,
 		children
 	};
 }
@@ -214,7 +280,107 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const shipmentId = url.searchParams.get('shipment');
 
 	const traces: TraceNode[] = [];
-	const error: string | null = null;
+	let error: string | null = null;
+
+	// Get lots in LINE_STORE (SINGLE_PARTS)
+	const lineStoreLots = await db
+		.select({
+			id: product_lots.id,
+			lot_number: product_lots.lot_number,
+			product_id: product_lots.product_id,
+			quantity: product_lots.quantity,
+			source: product_lots.source,
+			supplier: product_lots.supplier,
+			received_date: product_lots.received_date,
+			product_code: products.code,
+			product_category: products.category,
+			inventory_id: inventories.id,
+			inventory_status: inventories.status
+		})
+		.from(inventories)
+		.innerJoin(product_lots, eq(inventories.product_lot_id, product_lots.id))
+		.innerJoin(products, eq(product_lots.product_id, products.id))
+		.where(
+			and(
+				eq(inventories.store, 'LINE_STORE'),
+				eq(inventories.status, 'ACTIVE'),
+				eq(product_lots.is_active, 1)
+			)
+		)
+		.orderBy(product_lots.lot_number);
+
+	// Get lots in PC_STORE (FINISH_GOODS)
+	const pcStoreLots = await db
+		.select({
+			id: product_lots.id,
+			lot_number: product_lots.lot_number,
+			product_id: product_lots.product_id,
+			quantity: product_lots.quantity,
+			source: product_lots.source,
+			supplier: product_lots.supplier,
+			received_date: product_lots.received_date,
+			product_code: products.code,
+			product_category: products.category,
+			inventory_id: inventories.id,
+			inventory_status: inventories.status
+		})
+		.from(inventories)
+		.innerJoin(product_lots, eq(inventories.product_lot_id, product_lots.id))
+		.innerJoin(products, eq(product_lots.product_id, products.id))
+		.where(
+			and(
+				eq(inventories.store, 'PC_STORE'),
+				inArray(inventories.status, ['PENDING', 'ACTIVE']),
+				eq(product_lots.is_active, 1)
+			)
+		)
+		.orderBy(product_lots.lot_number);
+
+	// Get purchased raw materials (not issued to any WO, available in MPC)
+	const rawMaterials = await db
+		.select({
+			id: product_lots.id,
+			lot_number: product_lots.lot_number,
+			product_id: product_lots.product_id,
+			quantity: product_lots.quantity,
+			source: product_lots.source,
+			supplier: product_lots.supplier,
+			supplier_lot_number: product_lots.supplier_lot_number,
+			received_date: product_lots.received_date,
+			product_code: products.code,
+			product_category: products.category
+		})
+		.from(product_lots)
+		.innerJoin(products, eq(product_lots.product_id, products.id))
+		.where(
+			and(
+				eq(product_lots.source, 'PURCHASED'),
+				eq(product_lots.is_active, 1),
+				isNotNull(product_lots.supplier)
+			)
+		)
+		.orderBy(product_lots.lot_number);
+
+	// Get shipped lots
+	const shippedLots = await db
+		.select({
+			id: product_lots.id,
+			lot_number: product_lots.lot_number,
+			product_id: product_lots.product_id,
+			quantity: product_lots.quantity,
+			source: product_lots.source,
+			product_code: products.code,
+			product_category: products.category,
+			shipment_number: shipments.shipment_number,
+			shipped_at: shipments.shipped_at
+		})
+		.from(shipment_items)
+		.innerJoin(product_lots, eq(shipment_items.product_lot_id, product_lots.id))
+		.innerJoin(products, eq(product_lots.product_id, products.id))
+		.innerJoin(shipments, eq(shipment_items.shipment_id, shipments.id))
+		.where(eq(shipments.status, 'SHIPPED'))
+		.orderBy(sql`${shipments.shipped_at} DESC`)
+		.limit(100);
 
 	if (lotNumber) {
 		const [lot] = await db
@@ -268,7 +434,15 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		.orderBy(sql`${shipments.created_at} DESC`)
 		.limit(50);
 
-	return { traces, error, allShipments };
+	return {
+		traces,
+		error,
+		allShipments,
+		lineStoreLots,
+		pcStoreLots,
+		rawMaterials,
+		shippedLots
+	};
 };
 
 export const actions: Actions = {};

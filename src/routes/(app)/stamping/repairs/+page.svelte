@@ -22,12 +22,14 @@
 		{#each ['', 'PENDING', 'IN_REPAIR', 'COMPLETED'] as s}
 			<button
 				onclick={() => (filterStatus = s)}
-				class="rounded-full px-3 py-1 text-xs border {filterStatus === s ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}"
-			>{s === '' ? 'All' : s}</button>
+				class="rounded-full border px-3 py-1 text-xs {filterStatus === s
+					? 'bg-primary text-primary-foreground'
+					: 'hover:bg-muted'}">{s === '' ? 'All' : s}</button
+			>
 		{/each}
 	</div>
 
-	<div class="rounded-lg border overflow-x-auto">
+	<div class="overflow-x-auto rounded-lg border">
 		<table class="w-full text-sm">
 			<thead>
 				<tr class="border-b bg-muted/50">
@@ -43,13 +45,18 @@
 			<tbody>
 				{#each filtered as r}
 					<tr class="border-b last:border-0 hover:bg-muted/30">
-						<td class="px-4 py-3 font-mono text-xs">{r.wo_number}</td>
+						<td class="px-4 py-3">
+							<a
+								href="/stamping/work-orders/{r.work_order_id}"
+								class="font-mono text-xs text-blue-600 hover:underline">{r.wo_number}</a
+							>
+						</td>
 						<td class="px-4 py-3 font-mono text-xs">{r.product_code ?? '—'}</td>
 						<td class="px-4 py-3">{r.shift}</td>
 						<td class="px-4 py-3">{r.quantity_in}</td>
 						<td class="px-4 py-3 text-muted-foreground">{r.recorded_at ?? '—'}</td>
 						<td class="px-4 py-3"><StatusBadge status={r.status} /></td>
-						<td class="px-4 py-3 text-right flex gap-2 justify-end">
+						<td class="flex justify-end gap-2 px-4 py-3 text-right">
 							{#if r.status === 'PENDING'}
 								<form method="POST" action="?/startRepair" use:enhance class="inline">
 									<input type="hidden" name="id" value={r.id} />
@@ -57,12 +64,18 @@
 								</form>
 							{/if}
 							{#if r.status === 'IN_REPAIR'}
-								<a href="/stamping/repairs/{r.id}" class="text-xs text-green-600 hover:underline">Complete</a>
+								<a href="/stamping/repairs/{r.id}" class="text-xs text-green-600 hover:underline"
+									>Complete</a
+								>
 							{/if}
 						</td>
 					</tr>
 				{:else}
-					<tr><td colspan="7" class="px-4 py-8 text-center text-muted-foreground">No repairs found.</td></tr>
+					<tr
+						><td colspan="7" class="px-4 py-8 text-center text-muted-foreground"
+							>No repairs found.</td
+						></tr
+					>
 				{/each}
 			</tbody>
 		</table>

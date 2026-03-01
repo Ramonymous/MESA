@@ -134,6 +134,18 @@ export const actions: Actions = {
 		}
 
 		await db.insert(product_lots).values(inserts);
-		return { success: true };
+
+		// Get the inserted lot IDs
+		const newLots = await db
+			.select({ id: product_lots.id, lot_number: product_lots.lot_number })
+			.from(product_lots)
+			.where(
+				inArray(
+					product_lots.lot_number,
+					inserts.map((i) => i.lot_number!)
+				)
+			);
+
+		return { success: true, newLots };
 	}
 };

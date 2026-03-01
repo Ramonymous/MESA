@@ -7,9 +7,10 @@ import {
 	products,
 	product_groups,
 	product_lots,
-	users
+	users,
+	repairs
 } from '$lib/server/db/schema';
-import { eq } from 'drizzle-orm';
+import { eq, sum } from 'drizzle-orm';
 import { error } from '@sveltejs/kit';
 import { requireRole } from '$lib/server/auth';
 import type { PageServerLoad } from './$types';
@@ -33,6 +34,10 @@ type Output = {
 	lot_number: string;
 	recorded_at: string;
 	product_code: string | null;
+	repair_status: string | null;
+	final_ok: number;
+	final_ng: number;
+	pending_repair: number;
 };
 
 type PlannedLot = {
@@ -94,7 +99,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		.innerJoin(products, eq(product_lots.product_id, products.id))
 		.where(eq(work_order_issues.work_order_id, id));
 
-	const outputs = await db
+	// Get outputs with repair evaluation status
+	const outputsRaw = await db
 		.select({
 			id: work_order_outputs.id,
 			shift: work_order_outputs.shift,
@@ -108,6 +114,48 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		.from(work_order_outputs)
 		.leftJoin(products, eq(work_order_outputs.product_id, products.id))
 		.where(eq(work_order_outputs.work_order_id, id));
+
+	// For each output, get repair evaluation data
+	const outputs: Output[] = await Promise.all(
+		outputsRaw.map(async (o) => {
+			const repairData = await db
+				.select({
+					status: repairs.status,
+					ok: sum(repairs.quantity_ok),
+					ng: sum(repairs.quantity_ng)
+				})
+				.from(repairs)
+				.where(eq(repairs.work_order_output_id, o.id))
+				.groupBy(repairs.status);
+
+			// Aggregate across all repair records for this output
+			const allStatuses = repairData.map((r) => r.status);
+			const overallStatus = allStatuses.includes('IN_REPAIR')
+				? 'IN_REPAIR'
+				: allStatuses.includes('PENDING')
+					? 'PENDING'
+					: allStatuses.includes('COMPLETED')
+						? 'COMPLETED'
+						: null;
+			const evalOk = repairData.reduce((s, r) => s + (r.ok ? Number(r.ok) : 0), 0);
+			const evalNg = repairData.reduce((s, r) => s + (r.ng ? Number(r.ng) : 0), 0);
+			const totalRepairQty = o.quantity_repair;
+			const evaluatedQty = evalOk + evalNg;
+			const pendingRepair = totalRepairQty - evaluatedQty;
+
+			// Final disposition: original OK + repaired OK, original NG + evaluated NG
+			const final_ok = o.quantity_ok + evalOk;
+			const final_ng = o.quantity_ng + evalNg;
+
+			return {
+				...o,
+				repair_status: overallStatus,
+				final_ok,
+				final_ng,
+				pending_repair: pendingRepair > 0 ? pendingRepair : 0
+			};
+		})
+	);
 
 	const plannedLots: PlannedLot[] =
 		wo.type === 'WELDING'
@@ -124,17 +172,23 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			: [];
 
 	const summary: Summary = {
-		totalOk: outputs.reduce((s, o) => s + o.quantity_ok, 0),
-		totalRepair: outputs.reduce((s, o) => s + o.quantity_repair, 0),
-		totalNg: outputs.reduce((s, o) => s + o.quantity_ng, 0),
-		totalOutput: outputs.reduce((s, o) => s + o.quantity_ok + o.quantity_repair + o.quantity_ng, 0),
+		totalOk: outputs.reduce((s, o) => s + o.final_ok, 0),
+		totalRepair: outputs.reduce((s, o) => s + o.pending_repair, 0),
+		totalNg: outputs.reduce((s, o) => s + o.final_ng, 0),
+		totalOutput: outputs.reduce((s, o) => s + o.final_ok + o.pending_repair + o.final_ng, 0),
 		progress:
 			wo.quantity > 0
 				? Math.round(
-						(outputs.reduce((s, o) => s + o.quantity_ok + o.quantity_repair, 0) / wo.quantity) * 100
+						(outputs.reduce((s, o) => s + o.final_ok + o.pending_repair, 0) / wo.quantity) * 100
 					)
 				: 0
 	};
 
-	return { wo, issues: issues as Issue[], outputs: outputs as Output[], plannedLots, summary };
+	return {
+		wo,
+		issues: issues as Issue[],
+		outputs,
+		plannedLots,
+		summary
+	};
 };

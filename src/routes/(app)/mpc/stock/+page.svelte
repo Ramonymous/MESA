@@ -2,10 +2,12 @@
 	import PageHeader from '$lib/components/page-header.svelte';
 	import StatusBadge from '$lib/components/status-badge.svelte';
 	import * as Dialog from '$lib/components/ui/dialog';
+	import { printLot, printLots } from '$lib/utils/print';
 
 	let { data } = $props();
 
 	let openDialog: number | null = $state(null);
+	let selectedLots: number[] = $state([]);
 </script>
 
 <PageHeader breadcrumbs={[{ label: 'MPC' }, { label: 'Raw Material Stock' }]} />
@@ -79,6 +81,7 @@
 							<th class="px-3 py-2 text-right font-medium">Original</th>
 							<th class="px-3 py-2 text-right font-medium">Available</th>
 							<th class="px-3 py-2 text-left font-medium">Received</th>
+							<th class="px-3 py-2 text-center font-medium">Print</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -101,10 +104,15 @@
 									>{lot.available_qty.toLocaleString()}</td
 								>
 								<td class="px-3 py-2 text-muted-foreground">{lot.received_date}</td>
+								<td class="px-3 py-2 text-center">
+									<button class="text-blue-600 hover:underline" onclick={() => printLot(lot.id)}>
+										Print
+									</button>
+								</td>
 							</tr>
 						{:else}
 							<tr>
-								<td colspan="6" class="px-3 py-4 text-center text-muted-foreground"
+								<td colspan="7" class="px-3 py-4 text-center text-muted-foreground"
 									>No lots found.</td
 								>
 							</tr>
@@ -113,7 +121,8 @@
 				</table>
 			</div>
 			<Dialog.Footer>
-				<Dialog.Close class="rounded-md border px-4 py-2 text-sm hover:bg-muted">Close</Dialog.Close>
+				<Dialog.Close class="rounded-md border px-4 py-2 text-sm hover:bg-muted">Close</Dialog.Close
+				>
 			</Dialog.Footer>
 		</Dialog.Content>
 	</Dialog.Root>

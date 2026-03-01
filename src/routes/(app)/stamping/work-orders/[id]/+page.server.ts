@@ -45,7 +45,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			.where(eq(products.group_id, wo.group_id));
 	}
 
-	const outputs = await db
+	const outputsRaw = await db
 		.select({
 			id: work_order_outputs.id,
 			shift: work_order_outputs.shift,
@@ -60,6 +60,47 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		.from(work_order_outputs)
 		.leftJoin(products, eq(work_order_outputs.product_id, products.id))
 		.where(eq(work_order_outputs.work_order_id, id));
+
+	// For each output, get repair evaluation data
+	const outputs = await Promise.all(
+		outputsRaw.map(async (o) => {
+			const repairData = await db
+				.select({
+					status: repairs.status,
+					ok: sum(repairs.quantity_ok),
+					ng: sum(repairs.quantity_ng)
+				})
+				.from(repairs)
+				.where(eq(repairs.work_order_output_id, o.id))
+				.groupBy(repairs.status);
+
+			const allStatuses = repairData.map((r) => r.status);
+			const overallStatus = allStatuses.includes('IN_REPAIR')
+				? 'IN_REPAIR'
+				: allStatuses.includes('PENDING')
+					? 'PENDING'
+					: allStatuses.includes('COMPLETED')
+						? 'COMPLETED'
+						: null;
+			const evalOk = repairData.reduce((s, r) => s + (r.ok ? Number(r.ok) : 0), 0);
+			const evalNg = repairData.reduce((s, r) => s + (r.ng ? Number(r.ng) : 0), 0);
+			const totalRepairQty = o.quantity_repair;
+			const evaluatedQty = evalOk + evalNg;
+			const pendingRepair = totalRepairQty - evaluatedQty;
+
+			// Final disposition: original OK + repaired OK, original NG + evaluated NG
+			const final_ok = o.quantity_ok + evalOk;
+			const final_ng = o.quantity_ng + evalNg;
+
+			return {
+				...o,
+				repair_status: overallStatus,
+				final_ok,
+				final_ng,
+				pending_repair: pendingRepair > 0 ? pendingRepair : 0
+			};
+		})
+	);
 
 	return { wo, groupProducts, outputs };
 };
@@ -212,6 +253,19 @@ export const actions: Actions = {
 						shift,
 						quantity_in: quantity_repair,
 						status: 'PENDING',
+						recorded_by: user.id,
+						recorded_at: dateStr
+					});
+				}
+
+				// NG items also go to repair for tracking/rework
+				if (quantity_ng > 0) {
+					await tx.insert(repairs).values({
+						work_order_output_id: output.id,
+						shift,
+						quantity_in: quantity_ng,
+						status: 'PENDING',
+						ng_reason: 'From WO output - needs evaluation',
 						recorded_by: user.id,
 						recorded_at: dateStr
 					});

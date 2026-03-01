@@ -15,7 +15,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			status: repairs.status,
 			recorded_at: repairs.recorded_at,
 			wo_number: work_orders.wo_number,
-			product_code: products.code
+			product_code: products.code,
+			work_order_id: work_orders.id
 		})
 		.from(repairs)
 		.innerJoin(work_order_outputs, eq(repairs.work_order_output_id, work_order_outputs.id))
