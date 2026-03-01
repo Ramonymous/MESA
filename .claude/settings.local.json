@@ -12,7 +12,8 @@
       "Bash(ls:*)",
       "Bash(grep ERROR:*)",
       "Bash(cd \"D:/DEVELOPMENT/APPS/mesa\" && bun run check 2>&1)",
-      "Bash(cd:*)"
+      "Bash(cd:*)",
+      "Bash(sed:*)"
     ]
   }
 }
