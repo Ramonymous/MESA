@@ -13,7 +13,9 @@
       "Bash(grep ERROR:*)",
       "Bash(cd \"D:/DEVELOPMENT/APPS/mesa\" && bun run check 2>&1)",
       "Bash(cd:*)",
-      "Bash(sed:*)"
+      "Bash(sed:*)",
+      "WebFetch(domain:aceternity.sveltekit.io)",
+      "Bash(cd /d/DEVELOPMENT/APPS/mesa && bun run check 2>&1)"
     ]
   }
 }

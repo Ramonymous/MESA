@@ -1,5 +1,6 @@
 <script lang="ts">
 	import PageHeader from '$lib/components/page-header.svelte';
+	import BackgroundBeams from '$lib/components/background-beams.svelte';
 	import StatusBadge from '$lib/components/status-badge.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import { Button } from '$lib/components/ui/button';
@@ -149,7 +150,10 @@
 
 <PageHeader breadcrumbs={[{ label: 'Dashboard' }]} />
 
-<div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
+<div class="relative flex flex-1 flex-col gap-6 p-4 md:p-6">
+	<div class="hidden dark:block">
+		<BackgroundBeams />
+	</div>
 	<!-- Greeting -->
 	<div>
 		<h1 class="text-2xl font-bold tracking-tight">Welcome back, {user.name}</h1>

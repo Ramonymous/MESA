@@ -13,8 +13,13 @@
 		Truck,
 		ClipboardList,
 		PackageOpen,
-		ArrowLeftRight
+		ArrowLeftRight,
+		Sun,
+		Moon
 	} from '@lucide/svelte';
+	import { toggleMode, mode } from 'mode-watcher';
+
+	const currentMode = $derived(mode.current);
 
 	type User = {
 		id: number;
@@ -201,6 +206,17 @@
 						{ROLE_LABELS[$userStore.role] ?? $userStore.role}
 					</p>
 				</div>
+				<button
+					onclick={toggleMode}
+					class="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+					aria-label="Toggle theme"
+				>
+					{#if currentMode === 'light'}
+						<Moon class="h-4 w-4" />
+					{:else}
+						<Sun class="h-4 w-4" />
+					{/if}
+				</button>
 				<form method="POST" action="/logout">
 					<button
 						type="submit"
