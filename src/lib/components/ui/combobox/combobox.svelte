@@ -15,6 +15,7 @@
 		searchPlaceholder = 'Search...',
 		disabled = false,
 		name,
+		id,
 		class: className
 	}: {
 		options: Option[];
@@ -23,6 +24,7 @@
 		searchPlaceholder?: string;
 		disabled?: boolean;
 		name?: string;
+		id?: string;
 		class?: string;
 	} = $props();
 
@@ -32,9 +34,7 @@
 	const selectedLabel = $derived(options.find((o) => o.value === value)?.label ?? '');
 
 	const filtered = $derived(
-		search
-			? options.filter((o) => o.label.toLowerCase().includes(search.toLowerCase()))
-			: options
+		search ? options.filter((o) => o.label.toLowerCase().includes(search.toLowerCase())) : options
 	);
 
 	function select(optionValue: string) {
@@ -50,10 +50,11 @@
 			<Button
 				variant="outline"
 				{...props}
+				{id}
 				class={cn(
 					'w-full justify-between font-normal',
 					!value && 'text-muted-foreground',
-					'dark:focus-visible:border-indigo-500/40 dark:focus-visible:ring-indigo-500/20 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)]',
+					'dark:focus-visible:border-indigo-500/40 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] dark:focus-visible:ring-indigo-500/20',
 					className
 				)}
 				{disabled}
@@ -70,10 +71,7 @@
 				<Command.Empty>No results found.</Command.Empty>
 				<Command.Group>
 					{#each filtered as option}
-						<Command.Item
-							value={option.value}
-							onSelect={() => select(option.value)}
-						>
+						<Command.Item value={option.value} onSelect={() => select(option.value)}>
 							<Check
 								class={cn('mr-2 h-4 w-4', value === option.value ? 'opacity-100' : 'opacity-0')}
 							/>

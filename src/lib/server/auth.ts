@@ -31,9 +31,13 @@ export async function createSession(userId: number): Promise<string> {
 	return id;
 }
 
-export async function validateSession(
-	id: string
-): Promise<{ id: number; name: string; email: string; role: string; permissions: string[] } | null> {
+export async function validateSession(id: string): Promise<{
+	id: number;
+	name: string;
+	email: string;
+	role: string;
+	permissions: string[];
+} | null> {
 	const result = await db
 		.select({
 			sessionId: sessions.id,

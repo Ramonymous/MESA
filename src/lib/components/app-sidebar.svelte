@@ -38,55 +38,51 @@
 				{ title: 'Product Groups', url: '/admin/product-groups', icon: Boxes },
 				{ title: 'Products', url: '/admin/products', icon: Package },
 				{ title: 'Bill of Materials', url: '/admin/bom', icon: FileText },
-				{ title: 'Users', url: '/admin/users', icon: Users },
-				],
-			Planner: [
-				{ title: 'Work Orders', url: '/planner/work-orders', icon: ClipboardList },
-				],
+				{ title: 'Users', url: '/admin/users', icon: Users }
+			],
+			Planner: [{ title: 'Work Orders', url: '/planner/work-orders', icon: ClipboardList }],
 			MPC: [
 				{ title: 'Raw Material Stock', url: '/mpc/stock', icon: Boxes },
 				{ title: 'Receive Material', url: '/mpc/receive', icon: ScanLine },
-				{ title: 'Issue Material', url: '/mpc/issues', icon: ArrowLeftRight },
-				],
+				{ title: 'Issue Material', url: '/mpc/issues', icon: ArrowLeftRight }
+			],
 			Stamping: [
 				{ title: 'Work Orders', url: '/stamping/work-orders', icon: ClipboardList },
 				{ title: 'Output History', url: '/stamping/outputs', icon: FileText },
-				{ title: 'Repairs', url: '/stamping/repairs', icon: Settings },
-				],
+				{ title: 'Repairs', url: '/stamping/repairs', icon: Settings }
+			],
 			Inventory: [
 				{ title: 'Scan Receipt', url: '/inventory/scan', icon: ScanLine },
 				{ title: 'LINE Store', url: '/inventory/store', icon: Boxes },
-				{ title: 'Issue to WO', url: '/inventory/issues', icon: ArrowLeftRight },
-				],
+				{ title: 'Issue to WO', url: '/inventory/issues', icon: ArrowLeftRight }
+			],
 			Delivery: [
 				{ title: 'PC Store', url: '/delivery/store', icon: PackageOpen },
 				{ title: 'Split Labels', url: '/delivery/split', icon: ArrowLeftRight },
 				{ title: 'Merge Labels', url: '/delivery/merge', icon: GitMerge },
-				{ title: 'Shipments', url: '/delivery/shipments', icon: Truck },
-				]
+				{ title: 'Shipments', url: '/delivery/shipments', icon: Truck }
+			]
 		},
-		PLANNER: [
-			{ title: 'Work Orders', url: '/planner/work-orders', icon: ClipboardList },
-		],
+		PLANNER: [{ title: 'Work Orders', url: '/planner/work-orders', icon: ClipboardList }],
 		MPC: [
 			{ title: 'Receive Material', url: '/mpc/receive', icon: ScanLine },
 			{ title: 'Raw Material Stock', url: '/mpc/stock', icon: Boxes },
-			{ title: 'Issue Material', url: '/mpc/issues', icon: ArrowLeftRight },
+			{ title: 'Issue Material', url: '/mpc/issues', icon: ArrowLeftRight }
 		],
 		STAMPING: [
 			{ title: 'Work Orders', url: '/stamping/work-orders', icon: ClipboardList },
-			{ title: 'Repairs', url: '/stamping/repairs', icon: Settings },
+			{ title: 'Repairs', url: '/stamping/repairs', icon: Settings }
 		],
 		INVENTORY: [
 			{ title: 'Scan Receipt', url: '/inventory/scan', icon: ScanLine },
 			{ title: 'LINE Store', url: '/inventory/store', icon: Boxes },
-			{ title: 'Issue to WO', url: '/inventory/issues', icon: ArrowLeftRight },
+			{ title: 'Issue to WO', url: '/inventory/issues', icon: ArrowLeftRight }
 		],
 		DELIVERY: [
 			{ title: 'PC Store', url: '/delivery/store', icon: PackageOpen },
 			{ title: 'Split Labels', url: '/delivery/split', icon: ArrowLeftRight },
 			{ title: 'Merge Labels', url: '/delivery/merge', icon: GitMerge },
-			{ title: 'Shipments', url: '/delivery/shipments', icon: Truck },
+			{ title: 'Shipments', url: '/delivery/shipments', icon: Truck }
 		]
 	};
 

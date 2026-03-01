@@ -18,8 +18,7 @@
 			const matchStatus = filterStatus ? w.status === filterStatus : true;
 			const q = searchQuery.toLowerCase();
 			const matchSearch = q
-				? w.wo_number.toLowerCase().includes(q) ||
-					(w.product_code ?? '').toLowerCase().includes(q)
+				? w.wo_number.toLowerCase().includes(q) || (w.product_code ?? '').toLowerCase().includes(q)
 				: true;
 			return matchStatus && matchSearch;
 		})
@@ -27,7 +26,9 @@
 
 	const totalCount = $derived(data.workOrders.length);
 	const draftCount = $derived(data.workOrders.filter((w) => w.status === 'DRAFT').length);
-	const inProgressCount = $derived(data.workOrders.filter((w) => w.status === 'IN_PROGRESS').length);
+	const inProgressCount = $derived(
+		data.workOrders.filter((w) => w.status === 'IN_PROGRESS').length
+	);
 </script>
 
 <PageHeader breadcrumbs={[{ label: 'Inventory' }, { label: 'Issue to WO' }]} />
@@ -73,7 +74,7 @@
 	<!-- Search + Filter -->
 	<div class="flex flex-wrap items-center gap-3">
 		<div class="relative flex-1">
-			<Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+			<Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 			<Input
 				placeholder="Search WO number, product code..."
 				class="pl-9"

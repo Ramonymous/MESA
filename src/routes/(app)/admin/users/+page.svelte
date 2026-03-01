@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import PageHeader from '$lib/components/page-header.svelte';
-	import { Input } from '$lib/components/ui/input';
 	import * as Sheet from '$lib/components/ui/sheet';
 	import { Combobox } from '$lib/components/ui/combobox';
 	import type { PageData, ActionData } from './$types';
@@ -36,7 +35,10 @@
 			<h2 class="text-lg font-semibold">Users</h2>
 			<p class="text-sm text-muted-foreground">{data.users.length} users total</p>
 		</div>
-		<button onclick={openCreate} class="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+		<button
+			onclick={openCreate}
+			class="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+		>
 			Add User
 		</button>
 	</div>
@@ -61,19 +63,26 @@
 						<td class="px-4 py-3 font-medium">{user.name}</td>
 						<td class="px-4 py-3 text-muted-foreground">{user.email}</td>
 						<td class="px-4 py-3">
-							<span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-700">
+							<span
+								class="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700"
+							>
 								{user.role}
 							</span>
 						</td>
 						<td class="px-4 py-3 text-right">
-							<button onclick={() => openEdit(user)} class="mr-2 text-xs text-blue-600 hover:underline">Edit</button>
+							<button
+								onclick={() => openEdit(user)}
+								class="mr-2 text-xs text-blue-600 hover:underline">Edit</button
+							>
 							<form method="POST" action="?/delete" use:enhance class="inline">
 								<input type="hidden" name="id" value={user.id} />
 								<button
 									type="submit"
-									onclick={(e) => { if (!confirm('Delete this user?')) e.preventDefault(); }}
-									class="text-xs text-red-600 hover:underline"
-								>Delete</button>
+									onclick={(e) => {
+										if (!confirm('Delete this user?')) e.preventDefault();
+									}}
+									class="text-xs text-red-600 hover:underline">Delete</button
+								>
 							</form>
 						</td>
 					</tr>
@@ -107,23 +116,44 @@
 				<input type="hidden" name="id" value={editUser.id} />
 			{/if}
 			<div class="space-y-1">
-				<label class="text-sm font-medium">Name
-				<input name="name" type="text" required value={editUser?.name ?? ''} class="w-full rounded-md border border-input bg-background dark:bg-input/30 px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:focus-visible:border-indigo-500/40 dark:focus-visible:ring-indigo-500/20 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] transition-[color,box-shadow]" />
+				<label class="text-sm font-medium"
+					>Name
+					<input
+						name="name"
+						type="text"
+						required
+						value={editUser?.name ?? ''}
+						class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30 dark:focus-visible:border-indigo-500/40 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] dark:focus-visible:ring-indigo-500/20"
+					/>
 				</label>
 			</div>
 			<div class="space-y-1">
-				<label class="text-sm font-medium">Email
-				<input name="email" type="email" required value={editUser?.email ?? ''} class="w-full rounded-md border border-input bg-background dark:bg-input/30 px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:focus-visible:border-indigo-500/40 dark:focus-visible:ring-indigo-500/20 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] transition-[color,box-shadow]" />
+				<label class="text-sm font-medium"
+					>Email
+					<input
+						name="email"
+						type="email"
+						required
+						value={editUser?.email ?? ''}
+						class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30 dark:focus-visible:border-indigo-500/40 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] dark:focus-visible:ring-indigo-500/20"
+					/>
 				</label>
 			</div>
 			<div class="space-y-1">
-				<label class="text-sm font-medium">{editUser ? 'New Password (leave blank to keep)' : 'Password'}
-				<input name="password" type="password" {...editUser ? {} : { required: true }} class="w-full rounded-md border border-input bg-background dark:bg-input/30 px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:focus-visible:border-indigo-500/40 dark:focus-visible:ring-indigo-500/20 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] transition-[color,box-shadow]" />
+				<label class="text-sm font-medium"
+					>{editUser ? 'New Password (leave blank to keep)' : 'Password'}
+					<input
+						name="password"
+						type="password"
+						{...editUser ? {} : { required: true }}
+						class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30 dark:focus-visible:border-indigo-500/40 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] dark:focus-visible:ring-indigo-500/20"
+					/>
 				</label>
 			</div>
 			<div class="space-y-1">
-				<label class="text-sm font-medium">Role</label>
+				<label class="text-sm font-medium" for="role">Role</label>
 				<Combobox
+					id="role"
 					options={roleOptions}
 					bind:value={selectedRole}
 					name="role"
@@ -131,8 +161,15 @@
 				/>
 			</div>
 			<Sheet.Footer>
-				<button type="button" onclick={() => (sheetOpen = false)} class="rounded-md border px-3 py-2 text-sm hover:bg-muted">Cancel</button>
-				<button type="submit" class="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+				<button
+					type="button"
+					onclick={() => (sheetOpen = false)}
+					class="rounded-md border px-3 py-2 text-sm hover:bg-muted">Cancel</button
+				>
+				<button
+					type="submit"
+					class="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+				>
 					{editUser ? 'Update' : 'Create'}
 				</button>
 			</Sheet.Footer>

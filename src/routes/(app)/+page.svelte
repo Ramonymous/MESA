@@ -13,7 +13,6 @@
 		ScanLine,
 		Truck,
 		Box,
-		ArrowRight,
 		CircleDot,
 		Factory,
 		Warehouse,
@@ -166,7 +165,9 @@
 	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 		{#each statCards as card}
 			<a href={card.href}>
-				<Card.Root class="transition-all hover:border-primary/50 hover:shadow-md dark:hover:border-indigo-500/30 dark:hover:shadow-[0_0_25px_-5px_rgba(99,102,241,0.15)]">
+				<Card.Root
+					class="transition-all hover:border-primary/50 hover:shadow-md dark:hover:border-indigo-500/30 dark:hover:shadow-[0_0_25px_-5px_rgba(99,102,241,0.15)]"
+				>
 					<Card.Content class="flex items-center gap-4 p-4">
 						<div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg {card.bg}">
 							<card.icon class="h-5 w-5 {card.color}" />
@@ -240,7 +241,7 @@
 								<div class="flex items-center gap-3">
 									<StatusBadge status={wo.type} />
 									<StatusBadge status={wo.status} />
-									<span class="w-14 text-right text-xs tabular-nums text-muted-foreground"
+									<span class="w-14 text-right text-xs text-muted-foreground tabular-nums"
 										>x{wo.quantity}</span
 									>
 								</div>

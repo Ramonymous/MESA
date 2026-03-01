@@ -24,7 +24,13 @@
 		products: { id: number; code: string; category: string }[];
 	};
 
-	let { data, form }: { data: { rawMaterialProducts: StampingProduct[]; separatingGroups: SeparatingGroup[] }; form: any } = $props();
+	let {
+		data,
+		form
+	}: {
+		data: { rawMaterialProducts: StampingProduct[]; separatingGroups: SeparatingGroup[] };
+		form: any;
+	} = $props();
 
 	const today = new Date().toISOString().slice(0, 10);
 	let rows = $state([{ product_id: '', quantity: 1 }]);
@@ -69,10 +75,12 @@
 	}
 
 	const selectedItems = $derived(
-		filledRows.map((r) => ({
-			info: getSelectionInfo(r.product_id),
-			qty: Number(r.quantity) || 0
-		})).filter((r) => r.info)
+		filledRows
+			.map((r) => ({
+				info: getSelectionInfo(r.product_id),
+				qty: Number(r.quantity) || 0
+			}))
+			.filter((r) => r.info)
 	);
 </script>
 
@@ -86,7 +94,9 @@
 
 <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
 	{#if form?.error}
-		<div class="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+		<div
+			class="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+		>
 			{form.error}
 		</div>
 	{/if}
@@ -115,14 +125,23 @@
 						</div>
 						<div>
 							<h2 class="font-semibold">Stamping Work Order</h2>
-							<p class="text-xs text-muted-foreground">BLANKING/SHEET → SINGLE_PARTS/FINISH_GOODS</p>
+							<p class="text-xs text-muted-foreground">
+								BLANKING/SHEET → SINGLE_PARTS/FINISH_GOODS
+							</p>
 						</div>
 					</div>
 					<div class="p-5">
 						<div class="flex items-center gap-3">
 							<CalendarDays class="h-4 w-4 text-muted-foreground" />
 							<Label for="scheduled_date" class="text-sm">Scheduled Date</Label>
-							<Input id="scheduled_date" name="scheduled_date" type="date" required value={today} class="w-44" />
+							<Input
+								id="scheduled_date"
+								name="scheduled_date"
+								type="date"
+								required
+								value={today}
+								class="w-44"
+							/>
 						</div>
 					</div>
 				</div>
@@ -133,7 +152,10 @@
 						<div class="flex items-center gap-2">
 							<Package class="h-4 w-4 text-muted-foreground" />
 							<h3 class="text-sm font-medium">Output Products / Groups</h3>
-							<span class="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">{filledRows.length} item{filledRows.length !== 1 ? 's' : ''}</span>
+							<span
+								class="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground tabular-nums"
+								>{filledRows.length} item{filledRows.length !== 1 ? 's' : ''}</span
+							>
 						</div>
 						<Button variant="outline" size="sm" type="button" onclick={addRow}>
 							<Plus class="mr-1.5 h-3.5 w-3.5" />
@@ -210,14 +232,18 @@
 														{/if}
 														<span class="font-mono text-xs font-semibold">{info.label}</span>
 													</div>
-													<span class="text-xs tabular-nums text-muted-foreground">qty: {item.qty}</span>
+													<span class="text-xs text-muted-foreground tabular-nums"
+														>qty: {item.qty}</span
+													>
 												</div>
 												{#if info.type === 'group' && info.products}
 													<div class="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1">
 														{#each info.products as p}
 															<div class="flex items-center gap-1">
 																<StatusBadge status={p.category} />
-																<span class="font-mono text-[10px] text-muted-foreground">{p.code}</span>
+																<span class="font-mono text-[10px] text-muted-foreground"
+																	>{p.code}</span
+																>
 															</div>
 														{/each}
 													</div>
@@ -229,7 +255,9 @@
 									{/each}
 								</div>
 							{:else}
-								<p class="py-4 text-center text-xs text-muted-foreground">Select products or groups to see summary</p>
+								<p class="py-4 text-center text-xs text-muted-foreground">
+									Select products or groups to see summary
+								</p>
 							{/if}
 						</div>
 					</div>

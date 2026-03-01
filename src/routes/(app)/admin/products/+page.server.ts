@@ -31,7 +31,8 @@ export const actions: Actions = {
 		const category = String(data.get('category') ?? '');
 		const group_id = data.get('group_id') ? Number(data.get('group_id')) : null;
 
-		if (!code || !category) return fail(400, { error: 'Code and category are required', action: 'create' });
+		if (!code || !category)
+			return fail(400, { error: 'Code and category are required', action: 'create' });
 
 		const meta_data = buildMetaData(data, category);
 		await db.insert(products).values({ code, category: category as any, group_id, meta_data });
@@ -46,10 +47,14 @@ export const actions: Actions = {
 		const category = String(data.get('category') ?? '');
 		const group_id = data.get('group_id') ? Number(data.get('group_id')) : null;
 
-		if (!code || !category) return fail(400, { error: 'Code and category are required', action: 'update' });
+		if (!code || !category)
+			return fail(400, { error: 'Code and category are required', action: 'update' });
 
 		const meta_data = buildMetaData(data, category);
-		await db.update(products).set({ code, category: category as any, group_id, meta_data }).where(eq(products.id, id));
+		await db
+			.update(products)
+			.set({ code, category: category as any, group_id, meta_data })
+			.where(eq(products.id, id));
 		return { success: true };
 	},
 
@@ -61,7 +66,10 @@ export const actions: Actions = {
 			await db.delete(products).where(eq(products.id, id));
 		} catch (e: any) {
 			if (e?.code === '23503') {
-				return fail(400, { error: 'Cannot delete: this product is referenced by other records (BOM, work orders, etc.)' });
+				return fail(400, {
+					error:
+						'Cannot delete: this product is referenced by other records (BOM, work orders, etc.)'
+				});
 			}
 			return fail(400, { error: 'Failed to delete product' });
 		}

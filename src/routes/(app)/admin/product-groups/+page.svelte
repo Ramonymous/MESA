@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import PageHeader from '$lib/components/page-header.svelte';
-	import { Input } from '$lib/components/ui/input';
 	import * as Sheet from '$lib/components/ui/sheet';
 	import type { PageData, ActionData } from './$types';
 
@@ -58,21 +57,25 @@
 						<td class="px-4 py-3 text-right">
 							<button
 								onclick={() => openEdit(group)}
-								class="mr-2 text-xs text-blue-600 hover:underline"
-							>Edit</button>
+								class="mr-2 text-xs text-blue-600 hover:underline">Edit</button
+							>
 							<form method="POST" action="?/delete" use:enhance class="inline">
 								<input type="hidden" name="id" value={group.id} />
 								<button
 									type="submit"
-									onclick={(e) => { if (!confirm('Delete this group?')) e.preventDefault(); }}
-									class="text-xs text-red-600 hover:underline"
-								>Delete</button>
+									onclick={(e) => {
+										if (!confirm('Delete this group?')) e.preventDefault();
+									}}
+									class="text-xs text-red-600 hover:underline">Delete</button
+								>
 							</form>
 						</td>
 					</tr>
 				{:else}
 					<tr>
-						<td colspan="3" class="px-4 py-8 text-center text-muted-foreground">No product groups yet.</td>
+						<td colspan="3" class="px-4 py-8 text-center text-muted-foreground"
+							>No product groups yet.</td
+						>
 					</tr>
 				{/each}
 			</tbody>
@@ -107,7 +110,7 @@
 					type="text"
 					required
 					value={editGroup?.name ?? ''}
-					class="w-full rounded-md border border-input bg-background dark:bg-input/30 px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:focus-visible:border-indigo-500/40 dark:focus-visible:ring-indigo-500/20 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] transition-[color,box-shadow]"
+					class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30 dark:focus-visible:border-indigo-500/40 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] dark:focus-visible:ring-indigo-500/20"
 					placeholder="e.g. DOOR PANEL GROUP"
 				/>
 			</div>
@@ -115,8 +118,8 @@
 				<button
 					type="button"
 					onclick={() => (sheetOpen = false)}
-					class="rounded-md border px-3 py-2 text-sm hover:bg-muted"
-				>Cancel</button>
+					class="rounded-md border px-3 py-2 text-sm hover:bg-muted">Cancel</button
+				>
 				<button
 					type="submit"
 					class="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"

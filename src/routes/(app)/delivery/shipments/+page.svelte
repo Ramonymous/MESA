@@ -6,7 +6,7 @@
 	import * as Table from '$lib/components/ui/table';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
-	import { Truck, Search, Plus, Package, CheckCircle, Clock } from '@lucide/svelte';
+	import { Truck, Search, Plus, CheckCircle, Clock } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import type { PageData } from './$types';
 
@@ -75,12 +75,8 @@
 	<!-- Search + Filter + New -->
 	<div class="flex flex-wrap items-center gap-3">
 		<div class="relative flex-1">
-			<Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-			<Input
-				placeholder="Search shipment number..."
-				class="pl-9"
-				bind:value={searchQuery}
-			/>
+			<Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+			<Input placeholder="Search shipment number..." class="pl-9" bind:value={searchQuery} />
 		</div>
 		<div class="flex gap-1.5">
 			{#each [{ value: '', label: 'All' }, { value: 'DRAFT', label: 'Draft' }, { value: 'CONFIRMED', label: 'Confirmed' }, { value: 'SHIPPED', label: 'Shipped' }] as s}
@@ -130,9 +126,8 @@
 					{#each filtered as s}
 						<Table.Row>
 							<Table.Cell class="font-mono text-xs">
-								<a
-									href="/delivery/shipments/{s.id}"
-									class="text-primary hover:underline">{s.shipment_number}</a
+								<a href="/delivery/shipments/{s.id}" class="text-primary hover:underline"
+									>{s.shipment_number}</a
 								>
 							</Table.Cell>
 							<Table.Cell><StatusBadge status={s.status} /></Table.Cell>
@@ -140,9 +135,7 @@
 							<Table.Cell class="text-muted-foreground">{s.created_at}</Table.Cell>
 							<Table.Cell class="text-muted-foreground">{s.shipped_at ?? '—'}</Table.Cell>
 							<Table.Cell class="text-right">
-								<Button variant="ghost" size="sm" href="/delivery/shipments/{s.id}">
-									View
-								</Button>
+								<Button variant="ghost" size="sm" href="/delivery/shipments/{s.id}">View</Button>
 							</Table.Cell>
 						</Table.Row>
 					{:else}

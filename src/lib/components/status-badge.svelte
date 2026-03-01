@@ -10,7 +10,7 @@
 		CONFIRMED: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300',
 		ACTIVE: 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300',
 		ISSUED: 'bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300',
-		IN_REPAIR: 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300',
+		IN_REPAIR: 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300'
 	};
 
 	let { status }: { status: string } = $props();

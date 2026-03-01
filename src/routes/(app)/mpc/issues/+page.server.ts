@@ -20,10 +20,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 		.from(work_orders)
 		.leftJoin(products, eq(work_orders.product_id, products.id))
 		.leftJoin(product_groups, eq(work_orders.group_id, product_groups.id))
-		.where(
-			and(
-				inArray(work_orders.type, ['BLANKING', 'STAMPING'] as any[])
-			)
-		);
+		.where(and(inArray(work_orders.type, ['BLANKING', 'STAMPING'] as any[])));
 	return { workOrders: rows };
 };

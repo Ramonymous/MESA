@@ -40,7 +40,10 @@ export const actions: Actions = {
 			.from(products)
 			.where(eq(products.group_id, id));
 		if (refCount > 0) {
-			return fail(400, { error: `Cannot delete: ${refCount} product(s) reference this group`, action: 'delete' });
+			return fail(400, {
+				error: `Cannot delete: ${refCount} product(s) reference this group`,
+				action: 'delete'
+			});
 		}
 		await db.delete(product_groups).where(eq(product_groups.id, id));
 		return { success: true };

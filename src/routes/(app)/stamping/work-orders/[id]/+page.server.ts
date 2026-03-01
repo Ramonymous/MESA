@@ -173,13 +173,13 @@ export const actions: Actions = {
 						const [newLot] = await tx
 							.insert(product_lots)
 							.values({
-							product_id: gp.id,
-							lot_number,
-							quantity: qtyOk,
-							source: 'PRODUCED',
-							received_date: dateStr,
-							work_order_output_id: output.id,
-							is_active: 1
+								product_id: gp.id,
+								lot_number,
+								quantity: qtyOk,
+								source: 'PRODUCED',
+								received_date: dateStr,
+								work_order_output_id: output.id,
+								is_active: 1
 							})
 							.returning({ id: product_lots.id });
 						newLots.push(newLot);
@@ -246,13 +246,13 @@ export const actions: Actions = {
 					const [newLot] = await tx
 						.insert(product_lots)
 						.values({
-						product_id,
-						lot_number,
-						quantity: quantity_ok,
-						source: 'PRODUCED',
-						received_date: dateStr,
-						work_order_output_id: output.id,
-						is_active: 1
+							product_id,
+							lot_number,
+							quantity: quantity_ok,
+							source: 'PRODUCED',
+							received_date: dateStr,
+							work_order_output_id: output.id,
+							is_active: 1
 						})
 						.returning({ id: product_lots.id });
 					newLots.push(newLot);

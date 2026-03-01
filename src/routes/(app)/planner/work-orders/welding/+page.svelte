@@ -64,7 +64,9 @@
 
 <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
 	{#if form?.error}
-		<div class="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+		<div
+			class="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+		>
 			{form.error}
 		</div>
 	{/if}
@@ -100,7 +102,14 @@
 						<div class="flex items-center gap-3">
 							<CalendarDays class="h-4 w-4 text-muted-foreground" />
 							<Label for="scheduled_date" class="text-sm">Scheduled Date</Label>
-							<Input id="scheduled_date" name="scheduled_date" type="date" required value={today} class="w-44" />
+							<Input
+								id="scheduled_date"
+								name="scheduled_date"
+								type="date"
+								required
+								value={today}
+								class="w-44"
+							/>
 						</div>
 					</div>
 				</div>
@@ -111,7 +120,10 @@
 						<div class="flex items-center gap-2">
 							<Package class="h-4 w-4 text-muted-foreground" />
 							<h3 class="text-sm font-medium">Finish Goods</h3>
-							<span class="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">{filledRows.length} item{filledRows.length !== 1 ? 's' : ''}</span>
+							<span
+								class="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground tabular-nums"
+								>{filledRows.length} item{filledRows.length !== 1 ? 's' : ''}</span
+							>
 						</div>
 						<Button variant="outline" size="sm" type="button" onclick={addRow}>
 							<Plus class="mr-1.5 h-3.5 w-3.5" />
@@ -187,8 +199,12 @@
 												</span>
 											</div>
 											<div class="flex gap-4 text-xs text-muted-foreground">
-												<span>qty: <span class="tabular-nums text-foreground">{p.qty}</span></span>
-												<span>std pack: <span class="tabular-nums text-foreground">{p.product.meta_data?.standard_packing ?? 1}</span></span>
+												<span>qty: <span class="text-foreground tabular-nums">{p.qty}</span></span>
+												<span
+													>std pack: <span class="text-foreground tabular-nums"
+														>{p.product.meta_data?.standard_packing ?? 1}</span
+													></span
+												>
 											</div>
 										</div>
 									{/each}
@@ -198,7 +214,9 @@
 									<span class="font-semibold tabular-nums">{totalLots}</span>
 								</div>
 							{:else}
-								<p class="py-4 text-center text-xs text-muted-foreground">Select products to preview lots</p>
+								<p class="py-4 text-center text-xs text-muted-foreground">
+									Select products to preview lots
+								</p>
 							{/if}
 						</div>
 					</div>

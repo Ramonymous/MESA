@@ -32,9 +32,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const splits = Array.from({ length: numSplits }, (_, i) => ({
 		n: i + 1,
 		lot_number: `${lot.lot_number}-S${String(i + 1).padStart(2, '0')}`,
-		quantity: i === numSplits - 1
-			? lot.quantity - (numSplits - 1) * standardPacking
-			: standardPacking
+		quantity:
+			i === numSplits - 1 ? lot.quantity - (numSplits - 1) * standardPacking : standardPacking
 	}));
 
 	return { lot, standardPacking, splits };
@@ -72,28 +71,29 @@ export const actions: Actions = {
 			await tx.update(product_lots).set({ is_active: 0 }).where(eq(product_lots.id, lotId));
 
 			// Delete original inventory
-			await tx.delete(inventories).where(and(
-				eq(inventories.product_lot_id, lotId),
-				eq(inventories.store, 'PC_STORE')
-			));
+			await tx
+				.delete(inventories)
+				.where(and(eq(inventories.product_lot_id, lotId), eq(inventories.store, 'PC_STORE')));
 
 			// Create child lots and inventories
 			const newLots: { id: number }[] = [];
 			for (let i = 1; i <= numSplits; i++) {
-				const qty = i === numSplits
-					? lot.quantity - (numSplits - 1) * standardPacking
-					: standardPacking;
+				const qty =
+					i === numSplits ? lot.quantity - (numSplits - 1) * standardPacking : standardPacking;
 				const childLotNumber = `${lot.lot_number}-S${String(i).padStart(2, '0')}`;
 
-				const [childLot] = await tx.insert(product_lots).values({
-					product_id: lot.product_id!,
-					lot_number: childLotNumber,
-					quantity: qty,
-					source: 'PRODUCED',
-					received_date: dateStr,
-					parent_lot_id: lotId,
-					is_active: 1
-				}).returning({ id: product_lots.id });
+				const [childLot] = await tx
+					.insert(product_lots)
+					.values({
+						product_id: lot.product_id!,
+						lot_number: childLotNumber,
+						quantity: qty,
+						source: 'PRODUCED',
+						received_date: dateStr,
+						parent_lot_id: lotId,
+						is_active: 1
+					})
+					.returning({ id: product_lots.id });
 
 				newLots.push({ id: childLot.id });
 

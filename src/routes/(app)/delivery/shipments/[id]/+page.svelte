@@ -132,14 +132,7 @@
 					</div>
 					<div class="w-24 space-y-1.5">
 						<Label for="qty-input">Qty</Label>
-						<Input
-							id="qty-input"
-							name="quantity"
-							type="number"
-							min="1"
-							required
-							value="1"
-						/>
+						<Input id="qty-input" name="quantity" type="number" min="1" required value="1" />
 					</div>
 					<Button type="submit">Add</Button>
 				</form>

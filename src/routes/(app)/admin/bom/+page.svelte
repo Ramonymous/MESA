@@ -15,9 +15,10 @@
 	let selectedComponentId = $state('');
 
 	const filteredEntries = $derived(
-		data.bomEntries.filter((e) =>
-			e.product_code.toLowerCase().includes(filterText.toLowerCase()) ||
-			e.component_code.toLowerCase().includes(filterText.toLowerCase())
+		data.bomEntries.filter(
+			(e) =>
+				e.product_code.toLowerCase().includes(filterText.toLowerCase()) ||
+				e.component_code.toLowerCase().includes(filterText.toLowerCase())
 		)
 	);
 
@@ -75,7 +76,7 @@
 		/>
 	</div>
 
-	<div class="rounded-lg border overflow-x-auto">
+	<div class="overflow-x-auto rounded-lg border">
 		<table class="w-full text-sm">
 			<thead>
 				<tr class="border-b bg-muted/50">
@@ -92,20 +93,27 @@
 						<td class="px-4 py-3 font-mono">{entry.component_code}</td>
 						<td class="px-4 py-3 text-right">{entry.quantity}</td>
 						<td class="px-4 py-3 text-right">
-							<button onclick={() => openEdit(entry)} class="mr-2 text-xs text-blue-600 hover:underline">Edit</button>
+							<button
+								onclick={() => openEdit(entry)}
+								class="mr-2 text-xs text-blue-600 hover:underline">Edit</button
+							>
 							<form method="POST" action="?/delete" use:enhance class="inline">
 								<input type="hidden" name="id" value={entry.id} />
 								<button
 									type="submit"
-									onclick={(e) => { if (!confirm('Delete this BOM entry?')) e.preventDefault(); }}
-									class="text-xs text-red-600 hover:underline"
-								>Delete</button>
+									onclick={(e) => {
+										if (!confirm('Delete this BOM entry?')) e.preventDefault();
+									}}
+									class="text-xs text-red-600 hover:underline">Delete</button
+								>
 							</form>
 						</td>
 					</tr>
 				{:else}
 					<tr>
-						<td colspan="4" class="px-4 py-8 text-center text-muted-foreground">No BOM entries found.</td>
+						<td colspan="4" class="px-4 py-8 text-center text-muted-foreground"
+							>No BOM entries found.</td
+						>
 					</tr>
 				{/each}
 			</tbody>
@@ -134,12 +142,15 @@
 			{/if}
 
 			<div class="space-y-1">
-				<label class="text-sm font-medium">Product</label>
+				<label class="text-sm font-medium" for="product_id">Product</label>
 				{#if editEntry}
-					<div class="rounded-md border bg-muted/50 px-3 py-2 text-sm opacity-60">{editEntry.product_code}</div>
+					<div class="rounded-md border bg-muted/50 px-3 py-2 text-sm opacity-60">
+						{editEntry.product_code}
+					</div>
 					<input type="hidden" name="product_id" value={editEntry.product_id} />
 				{:else}
 					<Combobox
+						id="product_id"
 						options={productOptions}
 						bind:value={selectedProductId}
 						name="product_id"
@@ -150,12 +161,15 @@
 			</div>
 
 			<div class="space-y-1">
-				<label class="text-sm font-medium">Component</label>
+				<label class="text-sm font-medium" for="component_product_id">Component</label>
 				{#if editEntry}
-					<div class="rounded-md border bg-muted/50 px-3 py-2 text-sm opacity-60">{editEntry.component_code}</div>
+					<div class="rounded-md border bg-muted/50 px-3 py-2 text-sm opacity-60">
+						{editEntry.component_code}
+					</div>
 					<input type="hidden" name="component_product_id" value={editEntry.component_product_id} />
 				{:else}
 					<Combobox
+						id="component_product_id"
 						options={componentOptions}
 						bind:value={selectedComponentId}
 						name="component_product_id"
@@ -166,21 +180,29 @@
 			</div>
 
 			<div class="space-y-1">
-				<label class="text-sm font-medium">Quantity
-				<input
-					name="quantity"
-					type="number"
-					required
-					min="1"
-					value={editEntry?.quantity ?? 1}
-					class="w-full rounded-md border border-input bg-background dark:bg-input/30 px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:focus-visible:border-indigo-500/40 dark:focus-visible:ring-indigo-500/20 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] transition-[color,box-shadow]"
-				/>
+				<label class="text-sm font-medium"
+					>Quantity
+					<input
+						name="quantity"
+						type="number"
+						required
+						min="1"
+						value={editEntry?.quantity ?? 1}
+						class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30 dark:focus-visible:border-indigo-500/40 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] dark:focus-visible:ring-indigo-500/20"
+					/>
 				</label>
 			</div>
 
 			<Sheet.Footer class="pt-2">
-				<button type="button" onclick={() => (sheetOpen = false)} class="rounded-md border px-3 py-2 text-sm hover:bg-muted">Cancel</button>
-				<button type="submit" class="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+				<button
+					type="button"
+					onclick={() => (sheetOpen = false)}
+					class="rounded-md border px-3 py-2 text-sm hover:bg-muted">Cancel</button
+				>
+				<button
+					type="submit"
+					class="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+				>
 					{editEntry ? 'Update' : 'Create'}
 				</button>
 			</Sheet.Footer>

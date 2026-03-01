@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import PageHeader from '$lib/components/page-header.svelte';
-	import { Input } from '$lib/components/ui/input';
 	import StatusBadge from '$lib/components/status-badge.svelte';
 	import { Combobox } from '$lib/components/ui/combobox';
 	import type { PageData, ActionData } from './$types';
@@ -19,16 +18,18 @@
 	let selectedComponentId = $state('');
 </script>
 
-<PageHeader breadcrumbs={[
-	{ label: 'Admin' },
-	{ label: 'Products', href: '/admin/products' },
-	{ label: p.code }
-]} />
+<PageHeader
+	breadcrumbs={[
+		{ label: 'Admin' },
+		{ label: 'Products', href: '/admin/products' },
+		{ label: p.code }
+	]}
+/>
 
 <div class="flex flex-1 flex-col gap-6 p-4">
 	<!-- Product Info -->
 	<div class="rounded-lg border p-4">
-		<h2 class="font-semibold mb-3">Product Details</h2>
+		<h2 class="mb-3 font-semibold">Product Details</h2>
 		<dl class="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
 			<div>
 				<dt class="text-muted-foreground">Code</dt>
@@ -53,19 +54,29 @@
 
 	<!-- BOM -->
 	<div>
-		<div class="flex items-center justify-between mb-3">
+		<div class="mb-3 flex items-center justify-between">
 			<h2 class="font-semibold">Bill of Materials</h2>
 		</div>
 
 		{#if form?.error}
-			<div class="mb-3 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{form.error}</div>
+			<div class="mb-3 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+				{form.error}
+			</div>
 		{/if}
 
 		<!-- Add BOM item form -->
-		<form method="POST" action="?/addBomItem" use:enhance class="mb-4 flex gap-2 items-end rounded-lg border p-3">
+		<form
+			method="POST"
+			action="?/addBomItem"
+			use:enhance
+			class="mb-4 flex items-end gap-2 rounded-lg border p-3"
+		>
 			<div class="flex-1 space-y-1">
-				<label class="text-xs font-medium text-muted-foreground">Component</label>
+				<label class="text-xs font-medium text-muted-foreground" for="bom_component"
+					>Component</label
+				>
 				<Combobox
+					id="bom_component"
 					options={componentOptions}
 					bind:value={selectedComponentId}
 					name="component_product_id"
@@ -74,11 +85,23 @@
 				/>
 			</div>
 			<div class="w-24 space-y-1">
-				<label class="text-xs font-medium text-muted-foreground">Qty
-				<input name="quantity" type="number" min="1" required value="1" class="w-full rounded-md border border-input bg-background dark:bg-input/30 px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:focus-visible:border-indigo-500/40 dark:focus-visible:ring-indigo-500/20 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] transition-[color,box-shadow]" />
+				<label class="text-xs font-medium text-muted-foreground"
+					>Qty
+					<input
+						name="quantity"
+						type="number"
+						min="1"
+						required
+						value="1"
+						class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30 dark:focus-visible:border-indigo-500/40 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] dark:focus-visible:ring-indigo-500/20"
+					/>
 				</label>
 			</div>
-			<button type="submit" class="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Add</button>
+			<button
+				type="submit"
+				class="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+				>Add</button
+			>
 		</form>
 
 		<div class="rounded-lg border">
@@ -106,7 +129,9 @@
 						</tr>
 					{:else}
 						<tr>
-							<td colspan="4" class="px-4 py-8 text-center text-muted-foreground">No BOM items yet.</td>
+							<td colspan="4" class="px-4 py-8 text-center text-muted-foreground"
+								>No BOM items yet.</td
+							>
 						</tr>
 					{/each}
 				</tbody>

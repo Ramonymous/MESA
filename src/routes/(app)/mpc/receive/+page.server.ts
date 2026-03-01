@@ -34,8 +34,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		.orderBy(desc(product_lots.id));
 
 	const rawMaterialProducts = await db
-		.select({ 
-			id: products.id, 
+		.select({
+			id: products.id,
 			code: products.code,
 			meta_data: products.meta_data
 		})

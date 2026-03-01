@@ -43,10 +43,7 @@ export type TraceResult = {
 
 async function getUserName(userId: number | null): Promise<string | null> {
 	if (!userId) return null;
-	const [user] = await db
-		.select({ name: users.name })
-		.from(users)
-		.where(eq(users.id, userId));
+	const [user] = await db.select({ name: users.name }).from(users).where(eq(users.id, userId));
 	return user?.name ?? null;
 }
 
@@ -122,9 +119,7 @@ async function buildTimeline(lotId: number): Promise<TimelineStep[]> {
 			confirmed_at: inventories.confirmed_at
 		})
 		.from(inventories)
-		.where(
-			and(eq(inventories.product_lot_id, lotId), eq(inventories.store, 'PC_STORE'))
-		)
+		.where(and(eq(inventories.product_lot_id, lotId), eq(inventories.store, 'PC_STORE')))
 		.limit(1);
 
 	if (pcInv) {
@@ -156,9 +151,7 @@ async function buildTimeline(lotId: number): Promise<TimelineStep[]> {
 			confirmed_at: inventories.confirmed_at
 		})
 		.from(inventories)
-		.where(
-			and(eq(inventories.product_lot_id, lotId), eq(inventories.store, 'LINE_STORE'))
-		)
+		.where(and(eq(inventories.product_lot_id, lotId), eq(inventories.store, 'LINE_STORE')))
 		.limit(1);
 
 	if (lineInv) {
@@ -308,10 +301,7 @@ async function buildTimeline(lotId: number): Promise<TimelineStep[]> {
 						product_category: products.category
 					})
 					.from(work_order_issues)
-					.innerJoin(
-						product_lots,
-						eq(work_order_issues.product_lot_id, product_lots.id)
-					)
+					.innerJoin(product_lots, eq(work_order_issues.product_lot_id, product_lots.id))
 					.innerJoin(products, eq(product_lots.product_id, products.id))
 					.where(
 						and(

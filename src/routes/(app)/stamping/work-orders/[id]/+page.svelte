@@ -221,14 +221,7 @@
 						<div class="grid grid-cols-3 gap-3">
 							<div class="space-y-1.5">
 								<Label for="qty-ok" class="text-green-600">Quantity OK</Label>
-								<Input
-									id="qty-ok"
-									name="quantity_ok"
-									type="number"
-									min="0"
-									value="0"
-									required
-								/>
+								<Input id="qty-ok" name="quantity_ok" type="number" min="0" value="0" required />
 							</div>
 							<div class="space-y-1.5">
 								<Label for="qty-repair" class="text-amber-600">Quantity Repair</Label>
@@ -243,14 +236,7 @@
 							</div>
 							<div class="space-y-1.5">
 								<Label for="qty-ng" class="text-red-600">Quantity NG</Label>
-								<Input
-									id="qty-ng"
-									name="quantity_ng"
-									type="number"
-									min="0"
-									value="0"
-									required
-								/>
+								<Input id="qty-ng" name="quantity_ng" type="number" min="0" value="0" required />
 							</div>
 						</div>
 					{/if}
@@ -300,9 +286,7 @@
 							<Table.Cell>
 								<span class="rounded bg-muted px-2 py-1 text-xs">{out.shift}</span>
 							</Table.Cell>
-							<Table.Cell class="text-right font-medium text-green-600"
-								>{out.final_ok}</Table.Cell
-							>
+							<Table.Cell class="text-right font-medium text-green-600">{out.final_ok}</Table.Cell>
 							<Table.Cell class="text-right font-medium text-amber-600">
 								{out.pending_repair > 0 ? out.pending_repair : '—'}
 							</Table.Cell>

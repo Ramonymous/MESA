@@ -28,7 +28,9 @@ export const actions: Actions = {
 		requireRole(locals, 'ADMIN');
 		const data = await request.formData();
 		const name = String(data.get('name') ?? '').trim();
-		const email = String(data.get('email') ?? '').trim().toLowerCase();
+		const email = String(data.get('email') ?? '')
+			.trim()
+			.toLowerCase();
 		const password = String(data.get('password') ?? '');
 		const role = String(data.get('role') ?? '');
 
@@ -47,7 +49,9 @@ export const actions: Actions = {
 		const data = await request.formData();
 		const id = Number(data.get('id'));
 		const name = String(data.get('name') ?? '').trim();
-		const email = String(data.get('email') ?? '').trim().toLowerCase();
+		const email = String(data.get('email') ?? '')
+			.trim()
+			.toLowerCase();
 		const role = String(data.get('role') ?? '');
 		const password = String(data.get('password') ?? '');
 
@@ -55,7 +59,12 @@ export const actions: Actions = {
 			return fail(400, { error: 'Name, email, and role are required', action: 'update' });
 		}
 
-		const updates: Record<string, any> = { name, email, role, permissions: ROLE_PERMISSIONS[role] ?? [] };
+		const updates: Record<string, any> = {
+			name,
+			email,
+			role,
+			permissions: ROLE_PERMISSIONS[role] ?? []
+		};
 		if (password) updates.hashed_password = await hashPassword(password);
 		await db.update(users).set(updates).where(eq(users.id, id));
 		return { success: true };
@@ -65,7 +74,8 @@ export const actions: Actions = {
 		requireRole(locals, 'ADMIN');
 		const data = await request.formData();
 		const id = Number(data.get('id'));
-		if (id === locals.user!.id) return fail(400, { error: 'Cannot delete your own account', action: 'delete' });
+		if (id === locals.user!.id)
+			return fail(400, { error: 'Cannot delete your own account', action: 'delete' });
 		await db.delete(users).where(eq(users.id, id));
 		return { success: true };
 	}

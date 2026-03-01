@@ -176,9 +176,7 @@
 								<div class="relative flex gap-4 {isLast ? '' : 'pb-8'}">
 									<!-- Vertical line -->
 									{#if !isLast}
-										<div
-											class="absolute left-[17px] top-[36px] bottom-0 w-0.5 bg-border"
-										></div>
+										<div class="absolute top-[36px] bottom-0 left-[17px] w-0.5 bg-border"></div>
 									{/if}
 
 									<!-- Icon dot -->
@@ -223,7 +221,9 @@
 											{#if step.type === 'shipment'}
 												<div class="mt-2 flex flex-wrap items-center gap-3 text-xs">
 													<span>
-														Shipment: <span class="font-mono font-medium">{step.details.shipment_number}</span>
+														Shipment: <span class="font-mono font-medium"
+															>{step.details.shipment_number}</span
+														>
 													</span>
 												</div>
 											{:else if step.type === 'pc_store' || step.type === 'line_store'}
@@ -246,8 +246,7 @@
 													Split from:
 													<button
 														class="font-mono text-blue-600 hover:underline"
-														onclick={() =>
-															traceLot(String(step.details.parent_lot ?? ''))}
+														onclick={() => traceLot(String(step.details.parent_lot ?? ''))}
 													>
 														{step.details.parent_lot}
 													</button>
@@ -255,9 +254,7 @@
 											{:else if step.type === 'work_order'}
 												<div class="mt-2 flex flex-wrap items-center gap-3 text-xs">
 													<span>
-														WO: <span class="font-mono font-medium"
-															>{step.details.wo_number}</span
-														>
+														WO: <span class="font-mono font-medium">{step.details.wo_number}</span>
 													</span>
 													<StatusBadge status={String(step.details.wo_type ?? '')} />
 													<span
@@ -286,9 +283,7 @@
 															>NG: {step.details.quantity_ng}</span
 														>
 														{#if step.details.ng_reason}
-															<span class="text-muted-foreground"
-																>({step.details.ng_reason})</span
-															>
+															<span class="text-muted-foreground">({step.details.ng_reason})</span>
 														{/if}
 													{/if}
 												</div>
@@ -317,9 +312,7 @@
 															>NG: {step.details.quantity_ng}</span
 														>
 														{#if step.details.ng_reason}
-															<span class="text-muted-foreground"
-																>({step.details.ng_reason})</span
-															>
+															<span class="text-muted-foreground">({step.details.ng_reason})</span>
 														{/if}
 													{/if}
 												</div>
@@ -346,8 +339,7 @@
 												<div class="mt-2 flex flex-wrap gap-3 text-xs">
 													{#if step.details.supplier}
 														<span
-															>Supplier: <span class="font-medium"
-																>{step.details.supplier}</span
+															>Supplier: <span class="font-medium">{step.details.supplier}</span
 															></span
 														>
 													{/if}
@@ -410,15 +402,11 @@
 									class="cursor-pointer border-b hover:bg-muted/30"
 									onclick={() => traceLot(lot.lot_number)}
 								>
-									<td class="px-3 py-2 font-mono text-xs text-blue-600"
-										>{lot.lot_number}</td
-									>
+									<td class="px-3 py-2 font-mono text-xs text-blue-600">{lot.lot_number}</td>
 									<td class="px-3 py-2 font-mono text-xs">{lot.product_code}</td>
 									<td class="px-3 py-2"><StatusBadge status={lot.source} /></td>
 									<td class="px-3 py-2 text-right font-medium">{lot.quantity}</td>
-									<td class="px-3 py-2 text-muted-foreground"
-										>{lot.received_date ?? '—'}</td
-									>
+									<td class="px-3 py-2 text-muted-foreground">{lot.received_date ?? '—'}</td>
 								</tr>
 							{:else}
 								<tr>

@@ -33,7 +33,7 @@
 	]}
 />
 
-<div class="flex flex-1 flex-col gap-6 p-4 max-w-2xl">
+<div class="flex max-w-2xl flex-1 flex-col gap-6 p-4">
 	<!-- Product Info -->
 	<Card.Root>
 		<Card.Header>
@@ -133,9 +133,7 @@
 								<Table.Cell class="text-xs">
 									<span
 										class={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${
-											isStandard
-												? 'bg-green-100 text-green-800'
-												: 'bg-amber-100 text-amber-800'
+											isStandard ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'
 										}`}
 									>
 										{lot.label}
@@ -155,7 +153,7 @@
 
 	{#if newLotIds.length > 0}
 		<div
-			class="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900 flex items-center justify-between"
+			class="flex items-center justify-between rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900"
 		>
 			<div>
 				<p class="font-semibold">Merge Complete!</p>

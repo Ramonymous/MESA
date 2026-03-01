@@ -57,25 +57,19 @@ export const load: PageServerLoad = async ({ locals }) => {
 		const [r] = await db
 			.select({ value: count() })
 			.from(inventories)
-			.where(
-				and(eq(inventories.store, 'LINE_STORE'), eq(inventories.status, 'PENDING'))
-			);
+			.where(and(eq(inventories.store, 'LINE_STORE'), eq(inventories.status, 'PENDING')));
 		stats.pending_scan = r.value;
 		const [r2] = await db
 			.select({ value: count() })
 			.from(inventories)
-			.where(
-				and(eq(inventories.store, 'LINE_STORE'), eq(inventories.status, 'ACTIVE'))
-			);
+			.where(and(eq(inventories.store, 'LINE_STORE'), eq(inventories.status, 'ACTIVE')));
 		stats.active_store = r2.value;
 	}
 	if (role === 'DELIVERY' || role === 'ADMIN') {
 		const [r] = await db
 			.select({ value: count() })
 			.from(inventories)
-			.where(
-				and(eq(inventories.store, 'PC_STORE'), eq(inventories.status, 'ACTIVE'))
-			);
+			.where(and(eq(inventories.store, 'PC_STORE'), eq(inventories.status, 'ACTIVE')));
 		stats.pc_store = r.value;
 		const [r2] = await db
 			.select({ value: count() })
@@ -114,20 +108,14 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.select({ value: count() })
 			.from(inventories)
 			.where(
-				and(
-					eq(inventories.store, 'LINE_STORE'),
-					inArray(inventories.status, ['PENDING', 'ACTIVE'])
-				)
+				and(eq(inventories.store, 'LINE_STORE'), inArray(inventories.status, ['PENDING', 'ACTIVE']))
 			);
 
 		const [pcStore] = await db
 			.select({ value: count() })
 			.from(inventories)
 			.where(
-				and(
-					eq(inventories.store, 'PC_STORE'),
-					inArray(inventories.status, ['PENDING', 'ACTIVE'])
-				)
+				and(eq(inventories.store, 'PC_STORE'), inArray(inventories.status, ['PENDING', 'ACTIVE']))
 			);
 
 		const [shipped] = await db

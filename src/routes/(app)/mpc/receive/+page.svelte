@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import PageHeader from '$lib/components/page-header.svelte';
-	import StatusBadge from '$lib/components/status-badge.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
 	import * as AlertDialog from '$lib/components/ui/alert-dialog';
@@ -156,7 +155,6 @@
 										/>
 									</Table.Cell>
 									<Table.Cell>
-
 										<Input
 											name="items[{i}][qty]"
 											type="number"
@@ -217,9 +215,7 @@
 			</div>
 			<div class="flex items-center gap-2">
 				<div class="relative">
-					<Search
-						class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-					/>
+					<Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 					<Input
 						placeholder="Search lots..."
 						class="h-8 w-48 pl-9 text-sm"
@@ -253,8 +249,7 @@
 							<Table.Cell class="font-mono text-xs">{lot.lot_number}</Table.Cell>
 							<Table.Cell class="font-mono text-xs">{lot.product_code}</Table.Cell>
 							<Table.Cell class="text-muted-foreground">{lot.supplier ?? '—'}</Table.Cell>
-							<Table.Cell class="text-muted-foreground"
-								>{lot.supplier_lot_number ?? '—'}</Table.Cell
+							<Table.Cell class="text-muted-foreground">{lot.supplier_lot_number ?? '—'}</Table.Cell
 							>
 							<Table.Cell class="text-right">{lot.quantity.toLocaleString()}</Table.Cell>
 							<Table.Cell class="text-muted-foreground">{lot.received_date}</Table.Cell>

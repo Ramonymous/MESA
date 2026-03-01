@@ -21,10 +21,16 @@ export const load: PageServerLoad = async ({ locals }) => {
 		.from(inventories)
 		.innerJoin(product_lots, eq(inventories.product_lot_id, product_lots.id))
 		.innerJoin(products, eq(product_lots.product_id, products.id))
-		.where(and(eq(inventories.store, 'PC_STORE'), eq(inventories.status, 'ACTIVE'), eq(product_lots.is_active, 1)));
+		.where(
+			and(
+				eq(inventories.store, 'PC_STORE'),
+				eq(inventories.status, 'ACTIVE'),
+				eq(product_lots.is_active, 1)
+			)
+		);
 
 	// Filter: lots where quantity > standard_packing
-	const splitNeeded = lots.filter(l => {
+	const splitNeeded = lots.filter((l) => {
 		const meta = l.meta_data;
 		const sp = Number(meta?.standard_packing ?? 0);
 		return sp > 0 && l.quantity > sp;

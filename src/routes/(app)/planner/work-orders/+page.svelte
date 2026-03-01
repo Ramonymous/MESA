@@ -2,7 +2,6 @@
 	import { enhance } from '$app/forms';
 	import PageHeader from '$lib/components/page-header.svelte';
 	import StatusBadge from '$lib/components/status-badge.svelte';
-	import * as Card from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
 	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 	import { Button } from '$lib/components/ui/button';
@@ -47,21 +46,34 @@
 
 	let { data }: { data: { user: any; workOrders: WorkOrder[]; filters: Filters } } = $props();
 
+	// svelte-ignore state_referenced_locally
 	let filterStatus = $state(data.filters.status || '');
+	// svelte-ignore state_referenced_locally
 	let filterType = $state(data.filters.type || '');
+	// svelte-ignore state_referenced_locally
 	let searchQuery = $state(data.filters.search || '');
+	// svelte-ignore state_referenced_locally
 	let dateFrom = $state(data.filters.dateFrom || '');
+	// svelte-ignore state_referenced_locally
 	let dateTo = $state(data.filters.dateTo || '');
 	let showFilters = $state(false);
 	let cancelWoId: number | null = $state(null);
 
 	const totalCount = $derived(data.workOrders.length);
 	const draftCount = $derived(data.workOrders.filter((w) => w.status === 'DRAFT').length);
-	const inProgressCount = $derived(data.workOrders.filter((w) => w.status === 'IN_PROGRESS').length);
+	const inProgressCount = $derived(
+		data.workOrders.filter((w) => w.status === 'IN_PROGRESS').length
+	);
 	const completedCount = $derived(data.workOrders.filter((w) => w.status === 'COMPLETED').length);
 
 	const hasActiveFilters = $derived(
-		!!(data.filters.search || data.filters.status || data.filters.type || data.filters.dateFrom || data.filters.dateTo)
+		!!(
+			data.filters.search ||
+			data.filters.status ||
+			data.filters.type ||
+			data.filters.dateFrom ||
+			data.filters.dateTo
+		)
 	);
 
 	const STATUSES = ['DRAFT', 'CONFIRMING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'];
@@ -96,7 +108,7 @@
 					<ClipboardList class="h-4 w-4 text-primary" />
 				</div>
 				<div>
-					<p class="text-xl font-bold leading-none">{totalCount}</p>
+					<p class="text-xl leading-none font-bold">{totalCount}</p>
 					<p class="text-[11px] text-muted-foreground">Total</p>
 				</div>
 			</div>
@@ -105,7 +117,7 @@
 					<Scissors class="h-4 w-4 text-amber-600" />
 				</div>
 				<div>
-					<p class="text-xl font-bold leading-none">{draftCount}</p>
+					<p class="text-xl leading-none font-bold">{draftCount}</p>
 					<p class="text-[11px] text-muted-foreground">Draft</p>
 				</div>
 			</div>
@@ -114,7 +126,7 @@
 					<Stamp class="h-4 w-4 text-blue-600" />
 				</div>
 				<div>
-					<p class="text-xl font-bold leading-none">{inProgressCount}</p>
+					<p class="text-xl leading-none font-bold">{inProgressCount}</p>
 					<p class="text-[11px] text-muted-foreground">In Progress</p>
 				</div>
 			</div>
@@ -123,7 +135,7 @@
 					<Flame class="h-4 w-4 text-green-600" />
 				</div>
 				<div>
-					<p class="text-xl font-bold leading-none">{completedCount}</p>
+					<p class="text-xl leading-none font-bold">{completedCount}</p>
 					<p class="text-[11px] text-muted-foreground">Completed</p>
 				</div>
 			</div>
@@ -148,13 +160,15 @@
 	<!-- Toolbar: Search + Filter Toggle -->
 	<div class="flex flex-wrap items-center gap-2">
 		<div class="relative flex-1 sm:max-w-xs">
-			<Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+			<Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 			<Input
 				type="text"
 				bind:value={searchQuery}
 				placeholder="Search WO number..."
 				class="pl-9"
-				onkeydown={(e) => { if (e.key === 'Enter') applyFilters(); }}
+				onkeydown={(e) => {
+					if (e.key === 'Enter') applyFilters();
+				}}
 			/>
 		</div>
 		<Button
@@ -165,8 +179,15 @@
 			<SlidersHorizontal class="mr-2 h-4 w-4" />
 			Filters
 			{#if hasActiveFilters}
-				<span class="ml-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
-					{[data.filters.status, data.filters.type, data.filters.dateFrom, data.filters.dateTo].filter(Boolean).length}
+				<span
+					class="ml-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground"
+				>
+					{[
+						data.filters.status,
+						data.filters.type,
+						data.filters.dateFrom,
+						data.filters.dateTo
+					].filter(Boolean).length}
 				</span>
 			{/if}
 		</Button>
@@ -182,16 +203,18 @@
 		<div class="rounded-lg border bg-card p-4">
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
 				<div class="space-y-1.5">
-					<label class="text-xs font-medium text-muted-foreground">Type</label>
+					<label class="text-xs font-medium text-muted-foreground" for="filterType">Type</label>
 					<Combobox
+						id="filterType"
 						options={typeOptions}
 						bind:value={filterType}
 						placeholder="All Types"
 					/>
 				</div>
 				<div class="space-y-1.5">
-					<label class="text-xs font-medium text-muted-foreground">Status</label>
+					<label class="text-xs font-medium text-muted-foreground" for="filterStatus">Status</label>
 					<Combobox
+						id="filterStatus"
 						options={statusOptions}
 						bind:value={filterStatus}
 						placeholder="All Statuses"
@@ -245,11 +268,13 @@
 								<div class="flex items-center gap-2">
 									<div class="h-1.5 w-14 overflow-hidden rounded-full bg-muted">
 										<div
-											class="h-full rounded-full transition-all {wo.progress === 100 ? 'bg-green-500' : 'bg-blue-500'}"
+											class="h-full rounded-full transition-all {wo.progress === 100
+												? 'bg-green-500'
+												: 'bg-blue-500'}"
 											style="width: {wo.progress}%"
 										></div>
 									</div>
-									<span class="text-xs tabular-nums text-muted-foreground">{wo.progress}%</span>
+									<span class="text-xs text-muted-foreground tabular-nums">{wo.progress}%</span>
 								</div>
 							{:else}
 								<span class="text-xs text-muted-foreground">—</span>

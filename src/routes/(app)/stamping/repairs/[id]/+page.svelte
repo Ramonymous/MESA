@@ -22,7 +22,7 @@
 	]}
 />
 
-<div class="flex flex-1 flex-col gap-6 p-4 max-w-xl">
+<div class="flex max-w-xl flex-1 flex-col gap-6 p-4">
 	<!-- Repair Info -->
 	<Card.Root>
 		<Card.Header>

@@ -1,5 +1,12 @@
 import { db } from '$lib/server/db/index';
-import { work_orders, work_order_issues, inventories, product_lots, products, product_groups } from '$lib/server/db/schema';
+import {
+	work_orders,
+	work_order_issues,
+	inventories,
+	product_lots,
+	products,
+	product_groups
+} from '$lib/server/db/schema';
 import { eq, and } from 'drizzle-orm';
 import { error, fail } from '@sveltejs/kit';
 import { requireRole } from '$lib/server/auth';
@@ -100,21 +107,31 @@ export const actions: Actions = {
 		const now = new Date().toISOString().slice(0, 10);
 		await db.transaction(async (tx) => {
 			// Confirm issues
-			await tx.update(work_order_issues)
+			await tx
+				.update(work_order_issues)
 				.set({ status: 'CONFIRMED', confirmed_by: user.id, confirmed_at: now })
-				.where(and(eq(work_order_issues.work_order_id, woId), eq(work_order_issues.status, 'DRAFT')));
+				.where(
+					and(eq(work_order_issues.work_order_id, woId), eq(work_order_issues.status, 'DRAFT'))
+				);
 
 			// Mark inventory as ISSUED
 			for (const issue of draftIssues) {
 				if (issue.product_lot_id) {
-					await tx.update(inventories)
+					await tx
+						.update(inventories)
 						.set({ status: 'ISSUED' })
-						.where(and(eq(inventories.product_lot_id, issue.product_lot_id), eq(inventories.store, 'LINE_STORE')));
+						.where(
+							and(
+								eq(inventories.product_lot_id, issue.product_lot_id),
+								eq(inventories.store, 'LINE_STORE')
+							)
+						);
 				}
 			}
 
 			// WO → IN_PROGRESS
-			await tx.update(work_orders)
+			await tx
+				.update(work_orders)
 				.set({ status: 'IN_PROGRESS' })
 				.where(and(eq(work_orders.id, woId), eq(work_orders.status, 'DRAFT')));
 		});

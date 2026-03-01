@@ -30,7 +30,9 @@
 	];
 
 	const categoryOptions = CATEGORIES.map((c) => ({ value: c, label: c.replace(/_/g, ' ') }));
-	const groupOptions = $derived(data.groups.map((g: any) => ({ value: String(g.id), label: g.name })));
+	const groupOptions = $derived(
+		data.groups.map((g: any) => ({ value: String(g.id), label: g.name }))
+	);
 	const sourceOptions = [
 		{ value: 'PURCHASE', label: 'PURCHASE' },
 		{ value: 'PRODUCTION', label: 'PRODUCTION' }
@@ -106,7 +108,10 @@
 							<div class="flex items-center gap-1.5">
 								<StatusBadge status={product.category} />
 								{#if product.category === 'FINISH_GOODS' && product.meta_data?.is_assembly}
-									<span class="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-400">ASM</span>
+									<span
+										class="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-400"
+										>ASM</span
+									>
 								{/if}
 							</div>
 						</Table.Cell>
@@ -176,8 +181,9 @@
 			</div>
 
 			<div class="space-y-2">
-				<label class="text-sm font-medium">Category</label>
+				<label class="text-sm font-medium" for="category">Category</label>
 				<Combobox
+					id="category"
 					options={categoryOptions}
 					bind:value={selectedCategory}
 					name="category"
@@ -188,8 +194,9 @@
 
 			{#if showGroupSelect}
 				<div class="space-y-2">
-					<label class="text-sm font-medium">Product Group</label>
+					<label class="text-sm font-medium" for="group_id">Product Group</label>
 					<Combobox
+						id="group_id"
 						options={groupOptions}
 						bind:value={selectedGroupId}
 						name="group_id"
@@ -311,8 +318,9 @@
 							/>
 						</div>
 						<div class="space-y-2">
-							<label class="text-sm font-medium">Source</label>
+							<label class="text-sm font-medium" for="source">Source</label>
 							<Combobox
+								id="source"
 								options={sourceOptions}
 								bind:value={selectedSource}
 								name="source"

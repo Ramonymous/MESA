@@ -11,9 +11,11 @@
 	<title>Sign In - MESA</title>
 </svelte:head>
 
-<div class="relative flex min-h-screen items-center justify-center overflow-hidden bg-neutral-950 dark:bg-neutral-950 bg-white">
+<div
+	class="relative flex min-h-screen items-center justify-center overflow-hidden bg-neutral-950 bg-white dark:bg-neutral-950"
+>
 	<!-- Animated background beams (CSS only, dark mode) -->
-	<div class="pointer-events-none absolute inset-0 overflow-hidden hidden dark:block">
+	<div class="pointer-events-none absolute inset-0 hidden overflow-hidden dark:block">
 		<!-- Grid pattern -->
 		<div
 			class="absolute inset-0 opacity-[0.03]"
@@ -88,11 +90,13 @@
 					<Factory class="h-7 w-7 text-white" />
 				</div>
 				<h1
-					class="bg-gradient-to-b from-neutral-700 to-neutral-900 dark:from-neutral-100 dark:to-neutral-400 bg-clip-text text-3xl font-bold tracking-tight text-transparent"
+					class="bg-gradient-to-b from-neutral-700 to-neutral-900 bg-clip-text text-3xl font-bold tracking-tight text-transparent dark:from-neutral-100 dark:to-neutral-400"
 				>
 					MESA
 				</h1>
-				<p class="mt-1 text-sm text-neutral-400 dark:text-neutral-500">Manufacturing Execution System</p>
+				<p class="mt-1 text-sm text-neutral-400 dark:text-neutral-500">
+					Manufacturing Execution System
+				</p>
 			</div>
 
 			<!-- Error -->
@@ -117,7 +121,9 @@
 				class="space-y-5"
 			>
 				<div class="space-y-1.5">
-					<label for="email" class="text-sm font-medium text-neutral-700 dark:text-neutral-300">Email</label>
+					<label for="email" class="text-sm font-medium text-neutral-700 dark:text-neutral-300"
+						>Email</label
+					>
 					<div class="glow-input-wrapper group">
 						<input
 							id="email"
@@ -133,7 +139,9 @@
 				</div>
 
 				<div class="space-y-1.5">
-					<label for="password" class="text-sm font-medium text-neutral-700 dark:text-neutral-300">Password</label>
+					<label for="password" class="text-sm font-medium text-neutral-700 dark:text-neutral-300"
+						>Password</label
+					>
 					<div class="glow-input-wrapper group">
 						<input
 							id="password"

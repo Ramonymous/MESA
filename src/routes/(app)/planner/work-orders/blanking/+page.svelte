@@ -6,7 +6,15 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { Combobox } from '$lib/components/ui/combobox';
-	import { Plus, Trash2, Scissors, CalendarDays, Package, ArrowRight, AlertTriangle } from '@lucide/svelte';
+	import {
+		Plus,
+		Trash2,
+		Scissors,
+		CalendarDays,
+		Package,
+		ArrowRight,
+		AlertTriangle
+	} from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 
 	type BlankingProduct = {
@@ -64,7 +72,9 @@
 
 <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
 	{#if form?.error}
-		<div class="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+		<div
+			class="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+		>
 			{form.error}
 		</div>
 	{/if}
@@ -93,14 +103,23 @@
 						</div>
 						<div>
 							<h2 class="font-semibold">Blanking Work Order</h2>
-							<p class="text-xs text-muted-foreground">Select output products. Input material determined by BOM.</p>
+							<p class="text-xs text-muted-foreground">
+								Select output products. Input material determined by BOM.
+							</p>
 						</div>
 					</div>
 					<div class="p-5">
 						<div class="flex items-center gap-3">
 							<CalendarDays class="h-4 w-4 text-muted-foreground" />
 							<Label for="scheduled_date" class="text-sm">Scheduled Date</Label>
-							<Input id="scheduled_date" name="scheduled_date" type="date" required value={today} class="w-44" />
+							<Input
+								id="scheduled_date"
+								name="scheduled_date"
+								type="date"
+								required
+								value={today}
+								class="w-44"
+							/>
 						</div>
 					</div>
 				</div>
@@ -111,7 +130,10 @@
 						<div class="flex items-center gap-2">
 							<Package class="h-4 w-4 text-muted-foreground" />
 							<h3 class="text-sm font-medium">Output Products</h3>
-							<span class="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">{filledRows.length} item{filledRows.length !== 1 ? 's' : ''}</span>
+							<span
+								class="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground tabular-nums"
+								>{filledRows.length} item{filledRows.length !== 1 ? 's' : ''}</span
+							>
 						</div>
 						<Button variant="outline" size="sm" type="button" onclick={addRow}>
 							<Plus class="mr-1.5 h-3.5 w-3.5" />
@@ -181,14 +203,17 @@
 										<div class="rounded-md bg-muted/50 p-3">
 											<div class="mb-1.5 flex items-center justify-between">
 												<span class="font-mono text-xs font-semibold">{sp.code}</span>
-												<span class="text-xs tabular-nums text-muted-foreground">qty: {sp.qty}</span>
+												<span class="text-xs text-muted-foreground tabular-nums">qty: {sp.qty}</span
+												>
 											</div>
 											{#if sp.bom_components && sp.bom_components.length > 0}
 												{#each sp.bom_components as bom}
 													<div class="flex items-center gap-1.5 text-xs text-muted-foreground">
 														<ArrowRight class="h-3 w-3" />
 														<span class="font-mono">{bom.component_code}</span>
-														<span class="ml-auto tabular-nums font-medium text-foreground">× {bom.quantity * sp.qty}</span>
+														<span class="ml-auto font-medium text-foreground tabular-nums"
+															>× {bom.quantity * sp.qty}</span
+														>
 													</div>
 												{/each}
 											{:else}
@@ -201,7 +226,9 @@
 									{/each}
 								</div>
 							{:else}
-								<p class="py-4 text-center text-xs text-muted-foreground">Select products to see requirements</p>
+								<p class="py-4 text-center text-xs text-muted-foreground">
+									Select products to see requirements
+								</p>
 							{/if}
 						</div>
 					</div>

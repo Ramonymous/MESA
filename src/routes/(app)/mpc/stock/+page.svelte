@@ -22,8 +22,7 @@
 			? data.stock.filter((item) => {
 					const q = searchQuery.toLowerCase();
 					return (
-						item.product_code.toLowerCase().includes(q) ||
-						item.specs.toLowerCase().includes(q)
+						item.product_code.toLowerCase().includes(q) || item.specs.toLowerCase().includes(q)
 					);
 				})
 			: data.stock
@@ -109,7 +108,7 @@
 
 	<!-- Search -->
 	<div class="relative">
-		<Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+		<Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 		<Input placeholder="Search product code, specs..." class="pl-9" bind:value={searchQuery} />
 	</div>
 
@@ -136,11 +135,7 @@
 								>{item.total_quantity.toLocaleString()}</Table.Cell
 							>
 							<Table.Cell class="text-center">
-								<Button
-									variant="outline"
-									size="sm"
-									onclick={() => openLotDialog(item.product_id)}
-								>
+								<Button variant="outline" size="sm" onclick={() => openLotDialog(item.product_id)}>
 									{item.lot_count} lot{item.lot_count > 1 ? 's' : ''}
 								</Button>
 							</Table.Cell>

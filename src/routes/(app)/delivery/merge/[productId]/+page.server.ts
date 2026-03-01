@@ -35,15 +35,17 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		})
 		.from(inventories)
 		.innerJoin(product_lots, eq(inventories.product_lot_id, product_lots.id))
-		.where(and(
-			eq(product_lots.product_id, productId),
-			eq(inventories.store, 'PC_STORE'),
-			eq(inventories.status, 'ACTIVE'),
-			eq(product_lots.is_active, 1)
-		));
+		.where(
+			and(
+				eq(product_lots.product_id, productId),
+				eq(inventories.store, 'PC_STORE'),
+				eq(inventories.status, 'ACTIVE'),
+				eq(product_lots.is_active, 1)
+			)
+		);
 
 	// Filter sub-standard
-	const subStandardLots = lots.filter(lot => lot.quantity < standardPacking);
+	const subStandardLots = lots.filter((lot) => lot.quantity < standardPacking);
 
 	if (subStandardLots.length === 0) {
 		error(400, 'No sub-standard lots found for this product');
@@ -104,14 +106,16 @@ export const actions: Actions = {
 			})
 			.from(inventories)
 			.innerJoin(product_lots, eq(inventories.product_lot_id, product_lots.id))
-			.where(and(
-				eq(product_lots.product_id, productId),
-				eq(inventories.store, 'PC_STORE'),
-				eq(inventories.status, 'ACTIVE'),
-				eq(product_lots.is_active, 1)
-			));
+			.where(
+				and(
+					eq(product_lots.product_id, productId),
+					eq(inventories.store, 'PC_STORE'),
+					eq(inventories.status, 'ACTIVE'),
+					eq(product_lots.is_active, 1)
+				)
+			);
 
-		const subStandardLots = lots.filter(lot => lot.quantity < standardPacking);
+		const subStandardLots = lots.filter((lot) => lot.quantity < standardPacking);
 
 		if (subStandardLots.length === 0) {
 			return fail(400, { error: 'No sub-standard lots found' });
@@ -126,19 +130,15 @@ export const actions: Actions = {
 		const mergePrefix = `${product.code}-M${Date.now().toString().slice(-6)}`;
 
 		const newLots = await db.transaction(async (tx) => {
-			const lotIds = subStandardLots.map(l => l.id);
+			const lotIds = subStandardLots.map((l) => l.id);
 
 			// Deactivate all source lots
-			await tx.update(product_lots)
-				.set({ is_active: 0 })
-				.where(inArray(product_lots.id, lotIds));
+			await tx.update(product_lots).set({ is_active: 0 }).where(inArray(product_lots.id, lotIds));
 
 			// Delete their inventories
-			await tx.delete(inventories)
-				.where(and(
-					inArray(inventories.product_lot_id, lotIds),
-					eq(inventories.store, 'PC_STORE')
-				));
+			await tx
+				.delete(inventories)
+				.where(and(inArray(inventories.product_lot_id, lotIds), eq(inventories.store, 'PC_STORE')));
 
 			// Create merged lots
 			const newLots: { id: number }[] = [];
@@ -148,15 +148,18 @@ export const actions: Actions = {
 				const qty = i <= numMergedLots ? standardPacking : remainder;
 				const lotNumber = `${mergePrefix}-${String(i).padStart(2, '0')}`;
 
-				const [newLot] = await tx.insert(product_lots).values({
-					product_id: productId,
-					lot_number: lotNumber,
-					quantity: qty,
-					source: 'PRODUCED',
-					received_date: dateStr,
-					parent_lot_id: null, // merged lots don't have single parent
-					is_active: 1
-				}).returning({ id: product_lots.id });
+				const [newLot] = await tx
+					.insert(product_lots)
+					.values({
+						product_id: productId,
+						lot_number: lotNumber,
+						quantity: qty,
+						source: 'PRODUCED',
+						received_date: dateStr,
+						parent_lot_id: null, // merged lots don't have single parent
+						is_active: 1
+					})
+					.returning({ id: product_lots.id });
 
 				newLots.push({ id: newLot.id });
 

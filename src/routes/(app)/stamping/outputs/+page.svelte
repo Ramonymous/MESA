@@ -6,7 +6,14 @@
 	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
-	import { ClipboardList, Search, CheckCircle, AlertTriangle, XCircle, Printer } from '@lucide/svelte';
+	import {
+		ClipboardList,
+		Search,
+		CheckCircle,
+		AlertTriangle,
+		XCircle,
+		Printer
+	} from '@lucide/svelte';
 	import { printLot } from '$lib/utils/print';
 	import { toast } from 'svelte-sonner';
 
@@ -88,12 +95,8 @@
 
 	<!-- Search -->
 	<div class="relative">
-		<Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-		<Input
-			placeholder="Search WO number, lot, product..."
-			class="pl-9"
-			bind:value={searchQuery}
-		/>
+		<Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+		<Input placeholder="Search WO number, lot, product..." class="pl-9" bind:value={searchQuery} />
 	</div>
 
 	<!-- Table -->

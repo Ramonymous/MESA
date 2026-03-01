@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import PageHeader from '$lib/components/page-header.svelte';
-	import StatusBadge from '$lib/components/status-badge.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
 	import { Button } from '$lib/components/ui/button';
@@ -20,17 +19,13 @@
 			if (i.status !== 'ACTIVE') return false;
 			if (!searchQuery) return true;
 			const q = searchQuery.toLowerCase();
-			return (
-				i.lot_number.toLowerCase().includes(q) || i.product_code.toLowerCase().includes(q)
-			);
+			return i.lot_number.toLowerCase().includes(q) || i.product_code.toLowerCase().includes(q);
 		})
 	);
 
 	const totalActive = $derived(data.store.filter((i) => i.status === 'ACTIVE').length);
 	const totalQty = $derived(
-		data.store
-			.filter((i) => i.status === 'ACTIVE')
-			.reduce((s, i) => s + i.quantity, 0)
+		data.store.filter((i) => i.status === 'ACTIVE').reduce((s, i) => s + i.quantity, 0)
 	);
 
 	$effect(() => {
@@ -166,7 +161,7 @@
 		<Card.Header class="flex flex-row items-center justify-between">
 			<Card.Title>PC Store Stock ({totalActive})</Card.Title>
 			<div class="relative">
-				<Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+				<Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 				<Input
 					placeholder="Search lots..."
 					class="h-8 w-48 pl-9 text-sm"
@@ -186,25 +181,25 @@
 				</Table.Header>
 				<Table.Body>
 					{#each active as item}
-					{@const meta = item.meta_data}
-					{@const standardPacking = Number(meta?.standard_packing ?? 0)}
-					{@const isBelowStandard = standardPacking > 0 && item.quantity < standardPacking}
-					<Table.Row class={isBelowStandard ? 'bg-amber-50/50' : ''}>
-						<Table.Cell class="font-mono text-xs">{item.lot_number}</Table.Cell>
-						<Table.Cell class="font-mono text-xs">{item.product_code}</Table.Cell>
-						<Table.Cell>
-							<div class="flex items-center gap-2">
-								<span>{item.quantity}</span>
-								{#if isBelowStandard}
-									<span
-										class="inline-flex items-center rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
-										title="Below standard packing ({standardPacking})"
-									>
-										SUB-STD
-									</span>
-								{/if}
-							</div>
-						</Table.Cell>
+						{@const meta = item.meta_data}
+						{@const standardPacking = Number(meta?.standard_packing ?? 0)}
+						{@const isBelowStandard = standardPacking > 0 && item.quantity < standardPacking}
+						<Table.Row class={isBelowStandard ? 'bg-amber-50/50' : ''}>
+							<Table.Cell class="font-mono text-xs">{item.lot_number}</Table.Cell>
+							<Table.Cell class="font-mono text-xs">{item.product_code}</Table.Cell>
+							<Table.Cell>
+								<div class="flex items-center gap-2">
+									<span>{item.quantity}</span>
+									{#if isBelowStandard}
+										<span
+											class="inline-flex items-center rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
+											title="Below standard packing ({standardPacking})"
+										>
+											SUB-STD
+										</span>
+									{/if}
+								</div>
+							</Table.Cell>
 							<Table.Cell class="text-muted-foreground">{item.confirmed_at ?? '—'}</Table.Cell>
 						</Table.Row>
 					{:else}

@@ -3,7 +3,7 @@
 	import * as Card from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
 	import { Button } from '$lib/components/ui/button';
-	import { GitMerge, Package } from '@lucide/svelte';
+	import { GitMerge } from '@lucide/svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -22,7 +22,7 @@
 	{#if data.products.length === 0}
 		<Card.Root>
 			<Card.Content class="flex flex-col items-center justify-center py-16">
-				<GitMerge class="h-12 w-12 text-muted-foreground/40 mb-4" />
+				<GitMerge class="mb-4 h-12 w-12 text-muted-foreground/40" />
 				<p class="text-muted-foreground">No sub-standard lots available for merging</p>
 			</Card.Content>
 		</Card.Root>
@@ -36,7 +36,7 @@
 						<div>
 							<Card.Title class="font-mono text-base">{product.product_code}</Card.Title>
 							<Card.Description>
-							Standard Packing: {product.standard_packing}
+								Standard Packing: {product.standard_packing}
 							</Card.Description>
 						</div>
 						<div class="text-right">
@@ -69,7 +69,7 @@
 						</Table.Body>
 					</Table.Root>
 				</Card.Content>
-				<Card.Footer class="flex justify-between items-center">
+				<Card.Footer class="flex items-center justify-between">
 					{#if canMerge}
 						<p class="text-sm text-green-700">✓ Can be merged into standard lots</p>
 						<Button href="/delivery/merge/{product.product_id}">

@@ -1,5 +1,11 @@
 import { db } from '$lib/server/db/index';
-import { repairs, work_order_outputs, work_orders, product_lots, products } from '$lib/server/db/schema';
+import {
+	repairs,
+	work_order_outputs,
+	work_orders,
+	product_lots,
+	products
+} from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { error, fail } from '@sveltejs/kit';
 import { requireRole } from '$lib/server/auth';
@@ -43,13 +49,17 @@ export const actions: Actions = {
 		const quantity_ng = Number(data.get('quantity_ng') ?? 0);
 		const ng_reason = String(data.get('ng_reason') ?? '') || null;
 
-		const [repair] = await db.select({
-			id: repairs.id,
-			quantity_in: repairs.quantity_in,
-			status: repairs.status,
-			shift: repairs.shift,
-			work_order_output_id: repairs.work_order_output_id
-		}).from(repairs).where(eq(repairs.id, id)).limit(1);
+		const [repair] = await db
+			.select({
+				id: repairs.id,
+				quantity_in: repairs.quantity_in,
+				status: repairs.status,
+				shift: repairs.shift,
+				work_order_output_id: repairs.work_order_output_id
+			})
+			.from(repairs)
+			.where(eq(repairs.id, id))
+			.limit(1);
 
 		if (!repair) return fail(404, { error: 'Repair not found' });
 		if (repair.status !== 'IN_REPAIR') return fail(400, { error: 'Repair is not IN_REPAIR' });
@@ -58,19 +68,26 @@ export const actions: Actions = {
 		}
 
 		// Get product_id from work_order_output
-		const [output] = await db.select({ product_id: work_order_outputs.product_id }).from(work_order_outputs).where(eq(work_order_outputs.id, repair.work_order_output_id!)).limit(1);
+		const [output] = await db
+			.select({ product_id: work_order_outputs.product_id })
+			.from(work_order_outputs)
+			.where(eq(work_order_outputs.id, repair.work_order_output_id!))
+			.limit(1);
 
 		const dateStr = new Date().toISOString().slice(0, 10);
 
 		await db.transaction(async (tx) => {
-			await tx.update(repairs).set({
-				quantity_ok,
-				quantity_ng,
-				ng_reason,
-				status: 'COMPLETED',
-				recorded_by: user.id,
-				recorded_at: dateStr
-			}).where(eq(repairs.id, id));
+			await tx
+				.update(repairs)
+				.set({
+					quantity_ok,
+					quantity_ng,
+					ng_reason,
+					status: 'COMPLETED',
+					recorded_by: user.id,
+					recorded_at: dateStr
+				})
+				.where(eq(repairs.id, id));
 
 			if (quantity_ok > 0 && output?.product_id) {
 				const today = new Date();
@@ -79,7 +96,8 @@ export const actions: Actions = {
 				const dd = String(today.getDate()).padStart(2, '0');
 				const { like, desc: descOrd } = await import('drizzle-orm');
 				const lotPrefix = `RPR-${yy}${mm}${dd}-`;
-				const existing = await tx.select({ lot_number: product_lots.lot_number })
+				const existing = await tx
+					.select({ lot_number: product_lots.lot_number })
 					.from(product_lots)
 					.where(like(product_lots.lot_number, `${lotPrefix}%`))
 					.orderBy(descOrd(product_lots.lot_number));

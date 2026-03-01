@@ -16,8 +16,7 @@
 			? data.store.filter((item) => {
 					const q = searchQuery.toLowerCase();
 					return (
-						item.lot_number.toLowerCase().includes(q) ||
-						item.product_code.toLowerCase().includes(q)
+						item.lot_number.toLowerCase().includes(q) || item.product_code.toLowerCase().includes(q)
 					);
 				})
 			: data.store
@@ -58,7 +57,7 @@
 
 	<!-- Search -->
 	<div class="relative">
-		<Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+		<Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 		<Input placeholder="Search lot number, product code..." class="pl-9" bind:value={searchQuery} />
 	</div>
 

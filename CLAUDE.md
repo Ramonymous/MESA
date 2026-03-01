@@ -34,16 +34,16 @@ bunx shadcn-svelte@latest add <component-name>
 
 ## Tech Stack
 
-| Layer | Tech |
-|-------|------|
-| Framework | SvelteKit (TypeScript) |
-| ORM | Drizzle ORM |
+| Layer     | Tech                                  |
+| --------- | ------------------------------------- |
+| Framework | SvelteKit (TypeScript)                |
+| ORM       | Drizzle ORM                           |
 | DB Driver | `postgres` (direct PostgreSQL driver) |
-| Database | PostgreSQL |
-| UI | shadcn-svelte + Tailwind CSS v4 |
-| Icons | `@lucide/svelte` |
-| Printing | jsPDF + qrcode |
-| Auth | Custom session-based (sessions table) |
+| Database  | PostgreSQL                            |
+| UI        | shadcn-svelte + Tailwind CSS v4       |
+| Icons     | `@lucide/svelte`                      |
+| Printing  | jsPDF + qrcode                        |
+| Auth      | Custom session-based (sessions table) |
 
 ## Architecture
 
@@ -65,6 +65,7 @@ Routes are organized by role under `src/routes/(app)/`:
 Single schema file: `src/lib/server/db/schema.ts`
 
 Core tables and their relationships:
+
 ```
 products → product_groups (separating products)
          → bill_of_materials

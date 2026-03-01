@@ -1,5 +1,11 @@
 import { db } from '$lib/server/db/index';
-import { shipments, shipment_items, inventories, product_lots, products } from '$lib/server/db/schema';
+import {
+	shipments,
+	shipment_items,
+	inventories,
+	product_lots,
+	products
+} from '$lib/server/db/schema';
 import { eq, and } from 'drizzle-orm';
 import { error, fail } from '@sveltejs/kit';
 import { requireRole } from '$lib/server/auth';
@@ -26,7 +32,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		.where(eq(shipment_items.shipment_id, id));
 
 	// Get IDs of lots already in this shipment
-	const usedLotIds = items.map(item => item.product_lot_id).filter(Boolean);
+	const usedLotIds = items.map((item) => item.product_lot_id).filter(Boolean);
 
 	// Available PC_STORE ACTIVE lots (excluding already added ones)
 	const allActiveLots = await db
@@ -42,7 +48,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		.where(and(eq(inventories.store, 'PC_STORE'), eq(inventories.status, 'ACTIVE')));
 
 	// Filter out lots already in shipment
-	const availableLots = allActiveLots.filter(lot => !usedLotIds.includes(lot.id));
+	const availableLots = allActiveLots.filter((lot) => !usedLotIds.includes(lot.id));
 
 	return { shipment, items, availableLots };
 };
@@ -91,13 +97,22 @@ export const actions: Actions = {
 			.where(eq(shipment_items.shipment_id, id));
 
 		await db.transaction(async (tx) => {
-			await tx.update(shipments).set({ status: 'SHIPPED', shipped_at: shippedAt }).where(eq(shipments.id, id));
+			await tx
+				.update(shipments)
+				.set({ status: 'SHIPPED', shipped_at: shippedAt })
+				.where(eq(shipments.id, id));
 
 			for (const item of items) {
 				if (item.product_lot_id) {
-					await tx.update(inventories)
+					await tx
+						.update(inventories)
 						.set({ status: 'SHIPPED' })
-						.where(and(eq(inventories.product_lot_id, item.product_lot_id), eq(inventories.store, 'PC_STORE')));
+						.where(
+							and(
+								eq(inventories.product_lot_id, item.product_lot_id),
+								eq(inventories.store, 'PC_STORE')
+							)
+						);
 				}
 			}
 		});

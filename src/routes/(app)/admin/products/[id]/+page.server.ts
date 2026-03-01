@@ -57,7 +57,9 @@ export const actions: Actions = {
 			return fail(400, { error: 'Component and quantity are required' });
 		}
 
-		await db.insert(bill_of_materials).values({ product_id: productId, component_product_id, quantity });
+		await db
+			.insert(bill_of_materials)
+			.values({ product_id: productId, component_product_id, quantity });
 		return { success: true };
 	},
 

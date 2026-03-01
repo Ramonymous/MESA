@@ -41,12 +41,15 @@ export const actions: Actions = {
 		const shipment_number = `${prefix}${String(seq).padStart(3, '0')}`;
 		const created_at = today.toISOString().slice(0, 10);
 
-		const [newShipment] = await db.insert(shipments).values({
-			shipment_number,
-			status: 'DRAFT',
-			created_by: user.id,
-			created_at
-		}).returning({ id: shipments.id });
+		const [newShipment] = await db
+			.insert(shipments)
+			.values({
+				shipment_number,
+				status: 'DRAFT',
+				created_by: user.id,
+				created_at
+			})
+			.returning({ id: shipments.id });
 
 		redirect(303, `/delivery/shipments/${newShipment.id}`);
 	}

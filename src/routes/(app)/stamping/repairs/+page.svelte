@@ -20,8 +20,7 @@
 			const matchStatus = filterStatus ? r.status === filterStatus : true;
 			const q = searchQuery.toLowerCase();
 			const matchSearch = q
-				? r.wo_number.toLowerCase().includes(q) ||
-					(r.product_code ?? '').toLowerCase().includes(q)
+				? r.wo_number.toLowerCase().includes(q) || (r.product_code ?? '').toLowerCase().includes(q)
 				: true;
 			return matchStatus && matchSearch;
 		})
@@ -75,12 +74,8 @@
 	<!-- Search + Filter -->
 	<div class="flex flex-wrap items-center gap-3">
 		<div class="relative flex-1">
-			<Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-			<Input
-				placeholder="Search WO number, product..."
-				class="pl-9"
-				bind:value={searchQuery}
-			/>
+			<Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+			<Input placeholder="Search WO number, product..." class="pl-9" bind:value={searchQuery} />
 		</div>
 		<div class="flex gap-1.5">
 			{#each [{ value: '', label: 'All' }, { value: 'PENDING', label: 'Pending' }, { value: 'IN_REPAIR', label: 'In Repair' }, { value: 'COMPLETED', label: 'Completed' }] as s}

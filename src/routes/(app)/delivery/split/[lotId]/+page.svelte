@@ -12,7 +12,7 @@
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 	const lot = $derived(data.lot);
-	const hasSubStandard = $derived(data.splits.some(s => s.quantity < data.standardPacking));
+	const hasSubStandard = $derived(data.splits.some((s) => s.quantity < data.standardPacking));
 
 	let newLotIds = $state<number[]>([]);
 	let printError = $state<string | null>(null);
@@ -35,7 +35,7 @@
 	]}
 />
 
-<div class="flex flex-1 flex-col gap-6 p-4 max-w-lg">
+<div class="flex max-w-lg flex-1 flex-col gap-6 p-4">
 	<!-- Split Preview Info -->
 	<Card.Root>
 		<Card.Header>
@@ -105,9 +105,9 @@
 											SUB-STANDARD
 										</span>
 									{/if}
-									</div>
-								</Table.Cell>
-							</Table.Row>
+								</div>
+							</Table.Cell>
+						</Table.Row>
 					{/each}
 				</Table.Body>
 			</Table.Root>
@@ -116,7 +116,7 @@
 
 	{#if newLotIds.length > 0}
 		<div
-			class="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900 flex items-center justify-between"
+			class="flex items-center justify-between rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900"
 		>
 			<div>
 				<p class="font-semibold">Split Complete!</p>
@@ -126,13 +126,13 @@
 				<Printer class="mr-1.5 h-4 w-4" />
 				Print Labels ({newLotIds.length})
 			</Button>
-			</div>
+		</div>
 	{/if}
 
 	{#if hasSubStandard && newLotIds.length === 0}
 		<div class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3">
 			<p class="text-sm font-medium text-amber-900">⚠️ Sub-Standard Lots</p>
-			<p class="text-xs text-amber-700 mt-1">
+			<p class="mt-1 text-xs text-amber-700">
 				Some lots will be below standard packing. They'll be flagged in PC_STORE for tracking.
 			</p>
 		</div>
@@ -171,5 +171,5 @@
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel>Close</AlertDialog.Cancel>
 		</AlertDialog.Footer>
-		</AlertDialog.Content>
+	</AlertDialog.Content>
 </AlertDialog.Root>

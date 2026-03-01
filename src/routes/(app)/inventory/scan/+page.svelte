@@ -30,9 +30,7 @@
 				<ScanBarcode class="h-5 w-5" />
 				Scan Lot
 			</Card.Title>
-			<Card.Description>
-				SINGLE_PARTS → Line Store | FINISH_GOODS → PC Store
-			</Card.Description>
+			<Card.Description>SINGLE_PARTS → Line Store | FINISH_GOODS → PC Store</Card.Description>
 		</Card.Header>
 		<Card.Content>
 			{#if form?.error}
@@ -46,7 +44,6 @@
 				</div>
 			{/if}
 			<form method="POST" action="?/scan" use:enhance class="flex gap-2">
-				<!-- svelte-ignore a11y_autofocus -->
 				<Input
 					name="lot_number"
 					type="text"
