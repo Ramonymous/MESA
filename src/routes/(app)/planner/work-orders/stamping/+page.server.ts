@@ -20,28 +20,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 		.where(inArray(products.category, ['FINISH_GOODS', 'SINGLE_PARTS']))
 		.orderBy(products.code);
 
-	const separatingCategories = [
-		'RAW_MATERIALS_BLANKING_SEPARATING',
-		'RAW_MATERIALS_SHEET_SEPARATING'
-	];
-	const inputProducts = await db
-		.select({
-			id: products.id,
-			code: products.code,
-			category: products.category,
-			meta_data: products.meta_data
-		})
-		.from(products)
-		.where(
-			inArray(products.category, [
-				'RAW_MATERIALS_BLANKING',
-				'RAW_MATERIALS_BLANKING_SEPARATING',
-				'RAW_MATERIALS_SHEET',
-				'RAW_MATERIALS_SHEET_SEPARATING'
-			])
-		)
-		.orderBy(products.code);
-
 	const productGroups = await db
 		.select({
 			id: product_groups.id,
@@ -66,90 +44,89 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 	const separatingGroups = groupsWithProducts.filter((g) => g.products.length > 0);
 
-	return { rawMaterialProducts, inputProducts, separatingGroups };
+	return { rawMaterialProducts, separatingGroups };
 };
+
+function generateWoNumber(existing: { wo_number: string }[]) {
+	const today = new Date();
+	const yy = String(today.getFullYear()).slice(2);
+	const mm = String(today.getMonth() + 1).padStart(2, '0');
+	const dd = String(today.getDate()).padStart(2, '0');
+	const prefix = `WO-${yy}${mm}${dd}-`;
+	const seq = existing.length > 0 ? Number(existing[0].wo_number.split('-').pop()) + 1 : 1;
+	return `${prefix}${String(seq).padStart(3, '0')}`;
+}
 
 export const actions: Actions = {
 	create: async ({ request, locals }) => {
 		const user = requireRole(locals, 'PLANNER', 'ADMIN');
-		const data = await request.formData();
+		const formData = await request.formData();
 
-		const scheduled_date = String(data.get('scheduled_date') ?? '').trim();
+		const scheduled_date = String(formData.get('scheduled_date') ?? '').trim();
 		if (!scheduled_date) {
 			return fail(400, { error: 'Scheduled date is required' });
 		}
 
-		const mode = String(data.get('mode') ?? 'single');
-		const quantity = Number(data.get('quantity') ?? 0);
-
-		if (quantity < 1) {
-			return fail(400, { error: 'Quantity is required' });
+		// Parse items from form data
+		const items: { selection: string; quantity: number }[] = [];
+		for (let i = 0; ; i++) {
+			const selection = formData.get(`items[${i}][selection]`);
+			const quantity = formData.get(`items[${i}][quantity]`);
+			if (selection === null) break;
+			const sel = String(selection).trim();
+			const qty = Number(quantity ?? 0);
+			if (!sel || qty < 1) continue;
+			items.push({ selection: sel, quantity: qty });
 		}
 
-		if (mode === 'single') {
-			const product_id = Number(data.get('product_id'));
-			if (!product_id) {
-				return fail(400, { error: 'Product is required' });
-			}
+		if (items.length === 0) {
+			return fail(400, { error: 'At least one item is required' });
+		}
 
-			const today = new Date();
-			const yy = String(today.getFullYear()).slice(2);
-			const mm = String(today.getMonth() + 1).padStart(2, '0');
-			const dd = String(today.getDate()).padStart(2, '0');
-			const prefix = `WO-${yy}${mm}${dd}-`;
+		const today = new Date();
+		const yy = String(today.getFullYear()).slice(2);
+		const mm = String(today.getMonth() + 1).padStart(2, '0');
+		const dd = String(today.getDate()).padStart(2, '0');
+		const prefix = `WO-${yy}${mm}${dd}-`;
 
-			const existing = await db
-				.select({ wo_number: work_orders.wo_number })
-				.from(work_orders)
-				.where(like(work_orders.wo_number, `${prefix}%`))
-				.orderBy(desc(work_orders.wo_number));
+		const existing = await db
+			.select({ wo_number: work_orders.wo_number })
+			.from(work_orders)
+			.where(like(work_orders.wo_number, `${prefix}%`))
+			.orderBy(desc(work_orders.wo_number));
 
-			const seq = existing.length > 0 ? Number(existing[0].wo_number.split('-').pop()) + 1 : 1;
+		let seq = existing.length > 0 ? Number(existing[0].wo_number.split('-').pop()) + 1 : 1;
+
+		for (const item of items) {
+			const [type, id] = item.selection.split(':');
 			const wo_number = `${prefix}${String(seq).padStart(3, '0')}`;
+			seq++;
 
-			await db.insert(work_orders).values({
-				wo_number,
-				type: 'STAMPING',
-				product_id,
-				group_id: null,
-				quantity,
-				status: 'DRAFT',
-				created_by: user.id,
-				scheduled_date,
-				created_at: today.toISOString().slice(0, 10)
-			});
-		} else {
-			const group_id = Number(data.get('group_id'));
-			if (!group_id) {
-				return fail(400, { error: 'Product group is required' });
+			if (type === 'product') {
+				await db.insert(work_orders).values({
+					wo_number,
+					type: 'STAMPING',
+					product_id: Number(id),
+					group_id: null,
+					quantity: item.quantity,
+					status: 'DRAFT',
+					created_by: user.id,
+					scheduled_date,
+					created_at: today.toISOString().slice(0, 10)
+				});
+			} else if (type === 'group') {
+				await db.insert(work_orders).values({
+					wo_number,
+					type: 'STAMPING',
+					product_id: null,
+					group_id: Number(id),
+					quantity: item.quantity,
+					status: 'DRAFT',
+					created_by: user.id,
+					scheduled_date,
+					created_at: today.toISOString().slice(0, 10)
+				});
 			}
-
-			const today = new Date();
-			const yy = String(today.getFullYear()).slice(2);
-			const mm = String(today.getMonth() + 1).padStart(2, '0');
-			const dd = String(today.getDate()).padStart(2, '0');
-			const prefix = `WO-${yy}${mm}${dd}-`;
-
-			const existing = await db
-				.select({ wo_number: work_orders.wo_number })
-				.from(work_orders)
-				.where(like(work_orders.wo_number, `${prefix}%`))
-				.orderBy(desc(work_orders.wo_number));
-
-			const seq = existing.length > 0 ? Number(existing[0].wo_number.split('-').pop()) + 1 : 1;
-			const wo_number = `${prefix}${String(seq).padStart(3, '0')}`;
-
-			await db.insert(work_orders).values({
-				wo_number,
-				type: 'STAMPING',
-				product_id: null,
-				group_id,
-				quantity,
-				status: 'DRAFT',
-				created_by: user.id,
-				scheduled_date,
-				created_at: today.toISOString().slice(0, 10)
-			});
 		}
 
 		redirect(303, '/planner/work-orders');

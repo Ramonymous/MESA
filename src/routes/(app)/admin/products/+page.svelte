@@ -103,7 +103,12 @@
 							>
 						</Table.Cell>
 						<Table.Cell>
-							<StatusBadge status={product.category} />
+							<div class="flex items-center gap-1.5">
+								<StatusBadge status={product.category} />
+								{#if product.category === 'FINISH_GOODS' && product.meta_data?.is_assembly}
+									<span class="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-400">ASM</span>
+								{/if}
+							</div>
 						</Table.Cell>
 						<Table.Cell class="text-muted-foreground">{product.group_name ?? '—'}</Table.Cell>
 						<Table.Cell class="text-right">
@@ -216,6 +221,17 @@
 						type="number"
 						value={editProduct?.meta_data?.standard_packing ?? ''}
 					/>
+				</div>
+				<div class="flex items-center gap-3">
+					<input
+						id="is_assembly"
+						name="is_assembly"
+						type="checkbox"
+						value="1"
+						checked={!!editProduct?.meta_data?.is_assembly}
+						class="h-4 w-4 rounded border-input accent-primary"
+					/>
+					<label class="text-sm font-medium" for="is_assembly">Is Assembly (Welding)</label>
 				</div>
 			{:else if isSingleParts}
 				<div class="space-y-2">

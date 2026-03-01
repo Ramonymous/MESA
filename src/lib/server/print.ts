@@ -64,6 +64,11 @@ const C = {
     amberText: [118, 74,  0]   as [number, number, number],
 };
 
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function formatCategoryDisplay(category: string): string {
+    return category.replace(/^RAW_MATERIALS_/, '');
+}
+
 // ─── QR Code ─────────────────────────────────────────────────────────────────
 async function makeQR(data: string, dark: [number, number, number] = C.black): Promise<string> {
     const hex = '#' + dark.map(v => v.toString(16).padStart(2, '0')).join('');
@@ -188,8 +193,8 @@ async function drawFrame(doc: jsPDF, opts: {
     doc.setFontSize(4.5);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(...C.grayFoot);
-    doc.text('Manufacturing Execution System', MARGIN, FOOTER_TOP + 6.5);
-    doc.text('v2.2', W - MARGIN, FOOTER_TOP + 6.5, { align: 'right' });
+    doc.text('Manufacturing Execution System ASI', MARGIN, FOOTER_TOP + 6.5);
+    doc.text('v1.0', W - MARGIN, FOOTER_TOP + 6.5, { align: 'right' });
 }
 
 // ─── LOT LABEL ───────────────────────────────────────────────────────────────
@@ -240,7 +245,7 @@ export async function generateLotLabel(data: LotLabelData): Promise<jsPDF> {
     fieldLabel(doc, 'RECEIVED', COL2_X, y);
 
     const yValue2 = y + ROW_LABEL_H + 1;
-    fieldValue(doc, data.category, COL1_X, yValue2, {
+    fieldValue(doc, formatCategoryDisplay(data.category), COL1_X, yValue2, {
         size: 7,
         maxWidth: COL1_W,
     });

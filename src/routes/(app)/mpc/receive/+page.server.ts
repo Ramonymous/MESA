@@ -34,7 +34,11 @@ export const load: PageServerLoad = async ({ locals }) => {
 		.orderBy(desc(product_lots.id));
 
 	const rawMaterialProducts = await db
-		.select({ id: products.id, code: products.code, category: products.category })
+		.select({ 
+			id: products.id, 
+			code: products.code,
+			meta_data: products.meta_data
+		})
 		.from(products)
 		.where(
 			and(
@@ -55,10 +59,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 function generateLotNumber(productCode: string, receivedDate: string, seq: number): string {
-	const cleanCode = productCode.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
 	const datePart = receivedDate.replace(/-/g, '').slice(2);
 	const seqPart = String(seq).padStart(3, '0');
-	return `LOT-${cleanCode}-${datePart}-${seqPart}`;
+	return `LOT-RM-${datePart}-${seqPart}`;
 }
 
 export const actions: Actions = {

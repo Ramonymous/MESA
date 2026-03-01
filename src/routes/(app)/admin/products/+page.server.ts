@@ -74,7 +74,8 @@ function buildMetaData(data: FormData, category: string): Record<string, any> {
 		return {
 			model: String(data.get('model') ?? ''),
 			variant: String(data.get('variant') ?? ''),
-			standard_packing: Number(data.get('standard_packing') ?? 0)
+			standard_packing: Number(data.get('standard_packing') ?? 0),
+			is_assembly: data.get('is_assembly') ? 1 : 0
 		};
 	}
 	if (category === 'SINGLE_PARTS') {

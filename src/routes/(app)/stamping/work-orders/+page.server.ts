@@ -1,6 +1,6 @@
 import { db } from '$lib/server/db/index';
 import { work_orders, products, product_groups } from '$lib/server/db/schema';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, ne, and } from 'drizzle-orm';
 import { requireRole } from '$lib/server/auth';
 import type { PageServerLoad } from './$types';
 
@@ -20,6 +20,11 @@ export const load: PageServerLoad = async ({ locals }) => {
 		.from(work_orders)
 		.leftJoin(products, eq(work_orders.product_id, products.id))
 		.leftJoin(product_groups, eq(work_orders.group_id, product_groups.id))
-		.where(inArray(work_orders.type, ['BLANKING', 'STAMPING'] as any[]));
+		.where(
+			and(
+				inArray(work_orders.type, ['BLANKING', 'STAMPING'] as any[]),
+				ne(work_orders.status, 'DRAFT')
+			)
+		);
 	return { workOrders: rows };
 };

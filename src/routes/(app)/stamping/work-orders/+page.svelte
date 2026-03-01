@@ -82,7 +82,7 @@
 			/>
 		</div>
 		<div class="flex gap-1.5">
-			{#each [{ value: '', label: 'All' }, { value: 'DRAFT', label: 'Draft' }, { value: 'IN_PROGRESS', label: 'In Progress' }, { value: 'COMPLETED', label: 'Completed' }] as s}
+			{#each [{ value: '', label: 'All' }, { value: 'IN_PROGRESS', label: 'In Progress' }, { value: 'COMPLETED', label: 'Completed' }] as s}
 				<Button
 					variant={filterStatus === s.value ? 'default' : 'outline'}
 					size="sm"

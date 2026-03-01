@@ -22,7 +22,15 @@
 	let historySearch = $state('');
 
 	const productOptions = $derived(
-		data.rawMaterialProducts.map((p: any) => ({ value: String(p.id), label: p.code }))
+		data.rawMaterialProducts.map((p: any) => {
+			const meta = p.meta_data || {};
+			const spec = meta.spec || '?';
+			const thickness = meta.thickness || '?';
+			const width = meta.width || '?';
+			const length = meta.length || '?';
+			const label = `${spec} ${thickness} X ${width} X ${length} (${p.code})`;
+			return { value: String(p.id), label };
+		})
 	);
 
 	function addRow() {
@@ -36,11 +44,6 @@
 	}
 
 	const today = new Date().toISOString().slice(0, 10);
-
-	function getProductCategory(productId: string) {
-		const p = data.rawMaterialProducts.find((p: any) => String(p.id) === productId);
-		return p?.category;
-	}
 
 	const filteredLots = $derived(
 		historySearch
@@ -131,7 +134,7 @@
 						<Table.Header>
 							<Table.Row>
 								<Table.Head class="font-medium">Product</Table.Head>
-								<Table.Head class="font-medium">Category</Table.Head>
+
 								<Table.Head class="font-medium">Qty</Table.Head>
 								<Table.Head class="font-medium">Supplier Lot No.</Table.Head>
 								<Table.Head class="w-10"></Table.Head>
@@ -150,9 +153,7 @@
 										/>
 									</Table.Cell>
 									<Table.Cell>
-										<StatusBadge status={getProductCategory(row.product_id) ?? ''} />
-									</Table.Cell>
-									<Table.Cell>
+
 										<Input
 											name="items[{i}][qty]"
 											type="number"
@@ -236,7 +237,6 @@
 					<Table.Row>
 						<Table.Head class="font-medium">Lot Number</Table.Head>
 						<Table.Head class="font-medium">Product</Table.Head>
-						<Table.Head class="font-medium">Category</Table.Head>
 						<Table.Head class="font-medium">Supplier</Table.Head>
 						<Table.Head class="font-medium">Supplier Lot</Table.Head>
 						<Table.Head class="text-right font-medium">Qty</Table.Head>
@@ -249,7 +249,6 @@
 						<Table.Row class={newLotIds.includes(lot.id) ? 'bg-green-50' : ''}>
 							<Table.Cell class="font-mono text-xs">{lot.lot_number}</Table.Cell>
 							<Table.Cell class="font-mono text-xs">{lot.product_code}</Table.Cell>
-							<Table.Cell><StatusBadge status={lot.product_category} /></Table.Cell>
 							<Table.Cell class="text-muted-foreground">{lot.supplier ?? '—'}</Table.Cell>
 							<Table.Cell class="text-muted-foreground"
 								>{lot.supplier_lot_number ?? '—'}</Table.Cell

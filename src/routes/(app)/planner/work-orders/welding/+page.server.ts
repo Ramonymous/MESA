@@ -8,7 +8,7 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals }) => {
 	requireRole(locals, 'PLANNER', 'ADMIN');
 
-	const productsList = await db
+	const allFinishGoods = await db
 		.select({
 			id: products.id,
 			code: products.code,
@@ -18,6 +18,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		.from(products)
 		.where(eq(products.category, 'FINISH_GOODS'))
 		.orderBy(products.code);
+
+	const productsList = allFinishGoods.filter((p) => p.meta_data?.is_assembly === 1);
 
 	return { products: productsList };
 };

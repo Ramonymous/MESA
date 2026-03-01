@@ -2,43 +2,77 @@
 	import { enhance } from '$app/forms';
 	import PageHeader from '$lib/components/page-header.svelte';
 	import StatusBadge from '$lib/components/status-badge.svelte';
+	import * as Table from '$lib/components/ui/table';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { Combobox } from '$lib/components/ui/combobox';
-	import { Stamp, CalendarDays, Layers, Package } from '@lucide/svelte';
+	import { Plus, Trash2, Stamp, CalendarDays, Package, Layers } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 
-	let { data, form }: { data: any; form: any } = $props();
+	type StampingProduct = {
+		id: number;
+		code: string;
+		category: string;
+		group_id: number | null;
+		group_name?: string | null;
+	};
+
+	type SeparatingGroup = {
+		id: number;
+		name: string;
+		products: { id: number; code: string; category: string }[];
+	};
+
+	let { data, form }: { data: { rawMaterialProducts: StampingProduct[]; separatingGroups: SeparatingGroup[] }; form: any } = $props();
 
 	const today = new Date().toISOString().slice(0, 10);
-	let mode = $state<'single' | 'separating'>('single');
-	let productId = $state('');
-	let groupId = $state('');
-	let quantity = $state(1);
+	let rows = $state([{ product_id: '', quantity: 1 }]);
 
-	$effect(() => {
-		if (mode === 'single') {
-			groupId = '';
-		} else {
-			productId = '';
+	// Combine single products + groups into one list
+	const singleProducts = $derived(data.rawMaterialProducts.filter((p) => !p.group_id));
+	const allOptions = $derived([
+		...singleProducts.map((p) => ({
+			value: `product:${p.id}`,
+			label: `${p.code} (${p.category})`
+		})),
+		...data.separatingGroups.map((g) => ({
+			value: `group:${g.id}`,
+			label: `${g.name} (Group · ${g.products.length} products)`
+		}))
+	]);
+
+	function addRow() {
+		rows = [...rows, { product_id: '', quantity: 1 }];
+	}
+
+	function deleteRow(index: number) {
+		if (rows.length > 1) {
+			rows = rows.filter((_, i) => i !== index);
 		}
-	});
+	}
 
-	const selectedGroup = $derived(data.separatingGroups.find((g: any) => String(g.id) === groupId));
-	const singleProducts = $derived(data.rawMaterialProducts.filter((p: any) => !p.group_id));
+	const totalQty = $derived(rows.reduce((s, r) => s + (Number(r.quantity) || 0), 0));
+	const filledRows = $derived(rows.filter((r) => r.product_id));
 
-	const productOptions = $derived(
-		singleProducts.map((p: any) => ({ value: String(p.id), label: `${p.code} (${p.category})` }))
-	);
+	// Parse selection to get display info
+	function getSelectionInfo(val: string) {
+		if (!val) return null;
+		const [type, id] = val.split(':');
+		if (type === 'product') {
+			const p = singleProducts.find((p) => String(p.id) === id);
+			return p ? { type: 'product' as const, label: p.code, category: p.category } : null;
+		} else {
+			const g = data.separatingGroups.find((g) => String(g.id) === id);
+			return g ? { type: 'group' as const, label: g.name, products: g.products } : null;
+		}
+	}
 
-	const groupOptions = $derived(
-		data.separatingGroups.map((g: any) => ({ value: String(g.id), label: g.name }))
-	);
-
-	const isReady = $derived(
-		(mode === 'single' && productId && quantity > 0) ||
-		(mode === 'separating' && groupId && quantity > 0)
+	const selectedItems = $derived(
+		filledRows.map((r) => ({
+			info: getSelectionInfo(r.product_id),
+			qty: Number(r.quantity) || 0
+		})).filter((r) => r.info)
 	);
 </script>
 
@@ -63,9 +97,7 @@
 		use:enhance={() => {
 			return async ({ result, update }) => {
 				if (result.type === 'success') {
-					productId = '';
-					groupId = '';
-					quantity = 1;
+					rows = [{ product_id: '', quantity: 1 }];
 					toast.success('Stamping work order created');
 				}
 				await update();
@@ -95,151 +127,126 @@
 					</div>
 				</div>
 
-				<!-- Output Type Toggle -->
+				<!-- Items Table -->
 				<div class="rounded-lg border bg-card">
-					<div class="flex items-center gap-2 border-b px-5 py-3">
-						<Layers class="h-4 w-4 text-muted-foreground" />
-						<h3 class="text-sm font-medium">Output Type</h3>
-					</div>
-					<div class="p-5">
-						<div class="mb-5 grid grid-cols-2 gap-3">
-							<button
-								type="button"
-								onclick={() => (mode = 'single')}
-								class="flex flex-col items-center gap-2 rounded-lg border-2 px-4 py-4 text-sm transition-colors {mode === 'single'
-									? 'border-primary bg-primary/5 font-medium text-primary'
-									: 'border-transparent bg-muted/50 text-muted-foreground hover:bg-muted'}"
-							>
-								<Package class="h-5 w-5" />
-								Single Product
-							</button>
-							<button
-								type="button"
-								onclick={() => (mode = 'separating')}
-								class="flex flex-col items-center gap-2 rounded-lg border-2 px-4 py-4 text-sm transition-colors {mode === 'separating'
-									? 'border-primary bg-primary/5 font-medium text-primary'
-									: 'border-transparent bg-muted/50 text-muted-foreground hover:bg-muted'}"
-							>
-								<Layers class="h-5 w-5" />
-								Separating Group
-							</button>
+					<div class="flex items-center justify-between border-b px-5 py-3">
+						<div class="flex items-center gap-2">
+							<Package class="h-4 w-4 text-muted-foreground" />
+							<h3 class="text-sm font-medium">Output Products / Groups</h3>
+							<span class="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">{filledRows.length} item{filledRows.length !== 1 ? 's' : ''}</span>
 						</div>
-						<input type="hidden" name="mode" value={mode} />
-
-						{#if mode === 'single'}
-							<div class="space-y-2">
-								<Label>Output Product</Label>
-								<Combobox
-									options={productOptions}
-									bind:value={productId}
-									name="product_id"
-									placeholder="Select product..."
-									searchPlaceholder="Search products..."
-								/>
-							</div>
-						{:else}
-							<div class="space-y-3">
-								<Label>Product Group</Label>
-								<Combobox
-									options={groupOptions}
-									bind:value={groupId}
-									name="group_id"
-									placeholder="Select group..."
-									searchPlaceholder="Search groups..."
-								/>
-
-								{#if selectedGroup}
-									<div class="rounded-md border bg-muted/30 p-3">
-										<p class="mb-2 text-xs font-medium text-muted-foreground">
-											Products in this group:
-										</p>
-										<div class="flex flex-wrap gap-x-3 gap-y-1.5">
-											{#each selectedGroup.products as p}
-												<div class="flex items-center gap-1.5">
-													<StatusBadge status={p.category} />
-													<span class="font-mono text-xs">{p.code}</span>
-												</div>
-											{/each}
-										</div>
-									</div>
-								{/if}
-							</div>
-						{/if}
+						<Button variant="outline" size="sm" type="button" onclick={addRow}>
+							<Plus class="mr-1.5 h-3.5 w-3.5" />
+							Add Row
+						</Button>
 					</div>
-				</div>
-
-				<!-- Quantity -->
-				<div class="rounded-lg border bg-card">
-					<div class="p-5">
-						<div class="max-w-xs space-y-2">
-							<Label for="quantity">Target Quantity</Label>
-							<Input
-								id="quantity"
-								name="quantity"
-								type="number"
-								min="1"
-								bind:value={quantity}
-								required
-								class="tabular-nums"
-							/>
-						</div>
-					</div>
+					<Table.Root>
+						<Table.Header>
+							<Table.Row>
+								<Table.Head class="pl-5">Product / Group</Table.Head>
+								<Table.Head class="w-36">Target Qty</Table.Head>
+								<Table.Head class="w-12"></Table.Head>
+							</Table.Row>
+						</Table.Header>
+						<Table.Body>
+							{#each rows as row, i}
+								<Table.Row>
+									<Table.Cell class="pl-5">
+										<Combobox
+											options={allOptions}
+											bind:value={row.product_id}
+											name="items[{i}][selection]"
+											placeholder="Select product or group..."
+											searchPlaceholder="Search..."
+										/>
+									</Table.Cell>
+									<Table.Cell>
+										<Input
+											name="items[{i}][quantity]"
+											type="number"
+											min="1"
+											bind:value={row.quantity}
+											required
+											class="w-full tabular-nums"
+										/>
+									</Table.Cell>
+									<Table.Cell>
+										<Button
+											variant="ghost"
+											size="icon-sm"
+											type="button"
+											onclick={() => deleteRow(i)}
+											disabled={rows.length === 1}
+										>
+											<Trash2 class="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
+										</Button>
+									</Table.Cell>
+								</Table.Row>
+							{/each}
+						</Table.Body>
+					</Table.Root>
 				</div>
 			</div>
 
 			<!-- Right: Summary Sidebar -->
 			<div class="space-y-4">
 				<div class="sticky top-20 space-y-4">
-					<!-- Preview -->
+					<!-- Selection Summary -->
 					<div class="rounded-lg border bg-card">
 						<div class="border-b px-4 py-3">
 							<h3 class="text-sm font-medium">Summary</h3>
 						</div>
 						<div class="p-4">
-							<dl class="space-y-3 text-sm">
-								<div class="flex items-center justify-between">
-									<dt class="text-muted-foreground">Type</dt>
-									<dd class="font-medium">
-										{mode === 'single' ? 'Single Product' : 'Separating'}
-									</dd>
-								</div>
-								<div class="flex items-center justify-between">
-									<dt class="text-muted-foreground">Output</dt>
-									<dd class="max-w-[160px] truncate font-mono text-xs font-medium">
-										{#if mode === 'single'}
-											{productId ? singleProducts.find((p) => String(p.id) === productId)?.code ?? '—' : '—'}
-										{:else}
-											{selectedGroup?.name ?? '—'}
+							{#if selectedItems.length > 0}
+								<div class="space-y-3">
+									{#each selectedItems as item}
+										{@const info = item.info}
+										{#if info}
+											<div class="rounded-md bg-muted/50 p-3">
+												<div class="mb-1.5 flex items-center justify-between">
+													<div class="flex items-center gap-1.5">
+														{#if info.type === 'group'}
+															<Layers class="h-3.5 w-3.5 text-muted-foreground" />
+														{/if}
+														<span class="font-mono text-xs font-semibold">{info.label}</span>
+													</div>
+													<span class="text-xs tabular-nums text-muted-foreground">qty: {item.qty}</span>
+												</div>
+												{#if info.type === 'group' && info.products}
+													<div class="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1">
+														{#each info.products as p}
+															<div class="flex items-center gap-1">
+																<StatusBadge status={p.category} />
+																<span class="font-mono text-[10px] text-muted-foreground">{p.code}</span>
+															</div>
+														{/each}
+													</div>
+												{:else if info.type === 'product'}
+													<span class="text-[10px] text-muted-foreground">{info.category}</span>
+												{/if}
+											</div>
 										{/if}
-									</dd>
+									{/each}
 								</div>
-								{#if mode === 'separating' && selectedGroup}
-									<div class="flex items-center justify-between">
-										<dt class="text-muted-foreground">Products</dt>
-										<dd class="font-medium">{selectedGroup.products.length}</dd>
-									</div>
-								{/if}
-								<div class="flex items-center justify-between">
-									<dt class="text-muted-foreground">Target Qty</dt>
-									<dd class="font-semibold tabular-nums">{quantity.toLocaleString()}</dd>
-								</div>
-							</dl>
+							{:else}
+								<p class="py-4 text-center text-xs text-muted-foreground">Select products or groups to see summary</p>
+							{/if}
 						</div>
 					</div>
 
 					<!-- Actions -->
 					<div class="rounded-lg border bg-card p-4">
+						<div class="mb-3 flex items-center justify-between text-sm">
+							<span class="text-muted-foreground">Total quantity</span>
+							<span class="font-semibold tabular-nums">{totalQty.toLocaleString()}</span>
+						</div>
 						<p class="mb-3 text-center text-xs text-muted-foreground">
-							{#if mode === 'separating' && selectedGroup}
-								1 WO for {selectedGroup.products.length} products
-							{:else}
-								1 Work Order will be created
-							{/if}
+							{filledRows.length} WO{filledRows.length !== 1 ? 's' : ''} will be created
 						</p>
 						<div class="flex flex-col gap-2">
-							<Button type="submit" class="w-full" disabled={!isReady}>
+							<Button type="submit" class="w-full">
 								<Stamp class="mr-2 h-4 w-4" />
-								Create Work Order
+								Create Work Order{filledRows.length > 1 ? 's' : ''}
 							</Button>
 							<Button variant="outline" href="/planner/work-orders" class="w-full">Cancel</Button>
 						</div>
