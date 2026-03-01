@@ -123,11 +123,4 @@
 			color 0.2s ease,
 			background-color 0.2s ease;
 	}
-	html * {
-		transition:
-			color 0.15s ease,
-			background-color 0.15s ease,
-			border-color 0.15s ease,
-			box-shadow 0.15s ease;
-	}
 }

@@ -1,4 +1,4 @@
-import { pgTable, serial, integer, text, jsonb, date, pgEnum } from 'drizzle-orm/pg-core';
+import { pgTable, serial, integer, text, jsonb, date, pgEnum, index } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 // Enums
@@ -59,16 +59,20 @@ export const product_groups = pgTable('product_groups', {
 	name: text('name').notNull()
 });
 
-export const products = pgTable('products', {
-	id: serial('id').primaryKey(),
-	code: text('code').notNull(),
-	category: categoryEnum('category').notNull(),
-	group_id: integer('group_id').references(() => product_groups.id), // nullable, hanya untuk separating
-	meta_data: jsonb('meta_data').notNull().$type<Record<string, string | number | undefined>>()
-	// FINISH_GOODS  : { model, variant, standard_packing: 102 }
-	// SINGLE_PARTS  : { model, variant }
-	// RAW_MATERIALS : { spec, thickness, width, length, pitch, weight_per_sheet, qty_per_sheet }
-});
+export const products = pgTable(
+	'products',
+	{
+		id: serial('id').primaryKey(),
+		code: text('code').notNull(),
+		category: categoryEnum('category').notNull(),
+		group_id: integer('group_id').references(() => product_groups.id),
+		meta_data: jsonb('meta_data').notNull().$type<Record<string, string | number | undefined>>()
+	},
+	(table) => ({
+		codeIdx: index('idx_products_code').on(table.code),
+		categoryIdx: index('idx_products_category').on(table.category)
+	})
+);
 
 export const bill_of_materials = pgTable('bill_of_materials', {
 	id: serial('id').primaryKey(),
@@ -77,18 +81,26 @@ export const bill_of_materials = pgTable('bill_of_materials', {
 	quantity: integer('quantity').notNull()
 });
 
-export const work_orders = pgTable('work_orders', {
-	id: serial('id').primaryKey(),
-	wo_number: text('wo_number').notNull().unique(),
-	type: workOrderTypeEnum('type').notNull(),
-	product_id: integer('product_id').references(() => products.id), // nullable, kalau separating
-	group_id: integer('group_id').references(() => product_groups.id), // nullable, kalau non-separating
-	quantity: integer('quantity').notNull(),
-	status: workOrderStatusEnum('status').notNull().default('DRAFT'),
-	created_by: integer('created_by').references(() => users.id),
-	scheduled_date: date('scheduled_date').notNull(),
-	created_at: date('created_at').notNull()
-});
+export const work_orders = pgTable(
+	'work_orders',
+	{
+		id: serial('id').primaryKey(),
+		wo_number: text('wo_number').notNull().unique(),
+		type: workOrderTypeEnum('type').notNull(),
+		product_id: integer('product_id').references(() => products.id),
+		group_id: integer('group_id').references(() => product_groups.id),
+		quantity: integer('quantity').notNull(),
+		status: workOrderStatusEnum('status').notNull().default('DRAFT'),
+		created_by: integer('created_by').references(() => users.id),
+		scheduled_date: date('scheduled_date').notNull(),
+		created_at: date('created_at').notNull()
+	},
+	(table) => ({
+		statusIdx: index('idx_work_orders_status').on(table.status),
+		scheduledDateIdx: index('idx_work_orders_scheduled_date').on(table.scheduled_date),
+		typeIdx: index('idx_work_orders_type').on(table.type)
+	})
+);
 
 export const work_order_planned_lots = pgTable('work_order_planned_lots', {
 	id: serial('id').primaryKey(),
@@ -99,45 +111,67 @@ export const work_order_planned_lots = pgTable('work_order_planned_lots', {
 });
 
 // work_order_outputs harus di atas product_lots karena product_lots references ke sini
-export const work_order_outputs = pgTable('work_order_outputs', {
-	id: serial('id').primaryKey(),
-	work_order_id: integer('work_order_id').references(() => work_orders.id),
-	product_id: integer('product_id').references(() => products.id),
-	shift: shiftEnum('shift').notNull(),
-	quantity_ok: integer('quantity_ok').notNull(),
-	quantity_repair: integer('quantity_repair').notNull(),
-	quantity_ng: integer('quantity_ng').notNull(),
-	ng_reason: text('ng_reason'), // nullable, diisi kalau quantity_ng > 0
-	lot_number: text('lot_number').notNull(),
-	recorded_by: integer('recorded_by').references(() => users.id),
-	recorded_at: date('recorded_at').notNull()
-});
+export const work_order_outputs = pgTable(
+	'work_order_outputs',
+	{
+		id: serial('id').primaryKey(),
+		work_order_id: integer('work_order_id').references(() => work_orders.id),
+		product_id: integer('product_id').references(() => products.id),
+		shift: shiftEnum('shift').notNull(),
+		quantity_ok: integer('quantity_ok').notNull(),
+		quantity_repair: integer('quantity_repair').notNull(),
+		quantity_ng: integer('quantity_ng').notNull(),
+		ng_reason: text('ng_reason'),
+		lot_number: text('lot_number').notNull(),
+		recorded_by: integer('recorded_by').references(() => users.id),
+		recorded_at: date('recorded_at').notNull()
+	},
+	(table) => ({
+		workOrderIdIdx: index('idx_work_order_outputs_work_order_id').on(table.work_order_id),
+		lotNumberIdx: index('idx_work_order_outputs_lot_number').on(table.lot_number)
+	})
+);
 
-export const product_lots = pgTable('product_lots', {
-	id: serial('id').primaryKey(),
-	product_id: integer('product_id').references(() => products.id),
-	lot_number: text('lot_number').notNull(),
-	supplier_lot_number: text('supplier_lot_number'), // nullable, hanya untuk PURCHASED
-	supplier: text('supplier'), // nullable, nama supplier
-	quantity: integer('quantity').notNull(),
-	source: lotSourceEnum('source').notNull(),
-	received_date: date('received_date').notNull(),
-	parent_lot_id: integer('parent_lot_id').references((): AnyPgColumn => product_lots.id), // nullable, hasil split
-	is_active: integer('is_active').notNull().default(1), // 0 kalau sudah di-split
-	work_order_output_id: integer('work_order_output_id').references(() => work_order_outputs.id) // nullable, hanya untuk PRODUCED
-});
+export const product_lots = pgTable(
+	'product_lots',
+	{
+		id: serial('id').primaryKey(),
+		product_id: integer('product_id').references(() => products.id),
+		lot_number: text('lot_number').notNull(),
+		supplier_lot_number: text('supplier_lot_number'),
+		supplier: text('supplier'),
+		quantity: integer('quantity').notNull(),
+		source: lotSourceEnum('source').notNull(),
+		received_date: date('received_date').notNull(),
+		parent_lot_id: integer('parent_lot_id').references((): AnyPgColumn => product_lots.id),
+		is_active: integer('is_active').notNull().default(1),
+		work_order_output_id: integer('work_order_output_id').references(() => work_order_outputs.id)
+	},
+	(table) => ({
+		lotNumberIdx: index('idx_product_lots_lot_number').on(table.lot_number),
+		productIdIdx: index('idx_product_lots_product_id').on(table.product_id),
+		isActiveIdx: index('idx_product_lots_is_active').on(table.is_active)
+	})
+);
 
-export const work_order_issues = pgTable('work_order_issues', {
-	id: serial('id').primaryKey(),
-	work_order_id: integer('work_order_id').references(() => work_orders.id),
-	product_lot_id: integer('product_lot_id').references(() => product_lots.id),
-	quantity: integer('quantity').notNull(),
-	status: issueStatusEnum('status').notNull().default('DRAFT'),
-	issued_by: integer('issued_by').references(() => users.id),
-	issued_at: date('issued_at').notNull(),
-	confirmed_by: integer('confirmed_by').references(() => users.id), // nullable
-	confirmed_at: date('confirmed_at') // nullable
-});
+export const work_order_issues = pgTable(
+	'work_order_issues',
+	{
+		id: serial('id').primaryKey(),
+		work_order_id: integer('work_order_id').references(() => work_orders.id),
+		product_lot_id: integer('product_lot_id').references(() => product_lots.id),
+		quantity: integer('quantity').notNull(),
+		status: issueStatusEnum('status').notNull().default('DRAFT'),
+		issued_by: integer('issued_by').references(() => users.id),
+		issued_at: date('issued_at').notNull(),
+		confirmed_by: integer('confirmed_by').references(() => users.id),
+		confirmed_at: date('confirmed_at')
+	},
+	(table) => ({
+		workOrderIdIdx: index('idx_work_order_issues_work_order_id').on(table.work_order_id),
+		statusIdx: index('idx_work_order_issues_status').on(table.status)
+	})
+);
 
 export const repairs = pgTable('repairs', {
 	id: serial('id').primaryKey(),
@@ -152,17 +186,24 @@ export const repairs = pgTable('repairs', {
 	recorded_at: date('recorded_at') // nullable
 });
 
-export const inventories = pgTable('inventories', {
-	id: serial('id').primaryKey(),
-	product_lot_id: integer('product_lot_id').references(() => product_lots.id),
-	store: storeEnum('store').notNull(),
-	quantity: integer('quantity').notNull(),
-	status: inventoryStatusEnum('status').notNull().default('PENDING'),
-	scanned_by: integer('scanned_by').references(() => users.id),
-	scanned_at: date('scanned_at').notNull(),
-	confirmed_by: integer('confirmed_by').references(() => users.id), // nullable
-	confirmed_at: date('confirmed_at') // nullable
-});
+export const inventories = pgTable(
+	'inventories',
+	{
+		id: serial('id').primaryKey(),
+		product_lot_id: integer('product_lot_id').references(() => product_lots.id),
+		store: storeEnum('store').notNull(),
+		quantity: integer('quantity').notNull(),
+		status: inventoryStatusEnum('status').notNull().default('PENDING'),
+		scanned_by: integer('scanned_by').references(() => users.id),
+		scanned_at: date('scanned_at').notNull(),
+		confirmed_by: integer('confirmed_by').references(() => users.id),
+		confirmed_at: date('confirmed_at')
+	},
+	(table) => ({
+		storeIdx: index('idx_inventories_store').on(table.store),
+		statusIdx: index('idx_inventories_status').on(table.status)
+	})
+);
 
 export const shipments = pgTable('shipments', {
 	id: serial('id').primaryKey(),
