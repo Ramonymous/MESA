@@ -2,10 +2,8 @@
 	import PageHeader from '$lib/components/page-header.svelte';
 	import StatusBadge from '$lib/components/status-badge.svelte';
 	import * as Card from '$lib/components/ui/card';
-	import * as Tabs from '$lib/components/ui/tabs';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
-	import { Separator } from '$lib/components/ui/separator';
 	import {
 		Search,
 		Package,
@@ -16,7 +14,8 @@
 		Factory,
 		ArrowDownToLine,
 		CircleDot,
-		Warehouse
+		Warehouse,
+		User
 	} from '@lucide/svelte';
 	import type { PageData } from './$types';
 	import type { TimelineStep } from './+page.server';
@@ -24,16 +23,10 @@
 	let { data }: { data: PageData } = $props();
 
 	let lotInput = $state('');
-	let selectedShipment = $state('');
 
 	function submitByLot() {
 		if (!lotInput.trim()) return;
 		window.location.href = `?lot=${encodeURIComponent(lotInput.trim())}`;
-	}
-
-	function submitByShipment() {
-		if (!selectedShipment) return;
-		window.location.href = `?shipment=${selectedShipment}`;
 	}
 
 	function traceLot(lotNumber: string) {
@@ -58,6 +51,8 @@
 				return CircleDot;
 			case 'repair':
 				return Wrench;
+			default:
+				return Package;
 		}
 	}
 
@@ -79,27 +74,31 @@
 				return 'bg-green-600';
 			case 'repair':
 				return 'bg-amber-500';
+			default:
+				return 'bg-gray-500';
 		}
 	}
 
 	function getStepLabel(type: TimelineStep['type']) {
 		switch (type) {
 			case 'shipment':
-				return 'Shipped';
+				return 'Delivery';
 			case 'pc_store':
-				return 'PC Store';
+				return 'PC Store Acceptance';
 			case 'line_store':
-				return 'Line Store';
+				return 'Line Store Acceptance';
 			case 'split':
 				return 'Label Split';
 			case 'work_order':
-				return 'Work Order';
+				return 'Production';
 			case 'issue':
 				return 'Material Issued';
 			case 'raw_material':
 				return 'Raw Material Received';
 			case 'repair':
 				return 'Repair';
+			default:
+				return type;
 		}
 	}
 </script>
@@ -107,7 +106,7 @@
 <PageHeader breadcrumbs={[{ label: 'Admin' }, { label: 'Traceability' }]} />
 
 <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
-	<!-- Search Section -->
+	<!-- Search -->
 	<Card.Root>
 		<Card.Header>
 			<Card.Title class="flex items-center gap-2">
@@ -119,52 +118,24 @@
 			</Card.Description>
 		</Card.Header>
 		<Card.Content>
-			<div class="flex flex-col gap-4 sm:flex-row sm:items-end">
-				<div class="flex-1">
-					<label for="lot-input" class="mb-1.5 block text-sm font-medium">By Lot Number</label>
-					<form
-						onsubmit={(e) => {
-							e.preventDefault();
-							submitByLot();
-						}}
-						class="flex gap-2"
-					>
-						<Input
-							id="lot-input"
-							type="text"
-							bind:value={lotInput}
-							placeholder="e.g. LOT-767RM-010326-001"
-							class="font-mono"
-						/>
-						<Button type="submit" variant="default">
-							<Search class="mr-2 h-4 w-4" />
-							Trace
-						</Button>
-					</form>
-				</div>
-
-				<div class="flex items-end gap-2">
-					<div>
-						<label for="shipment-select" class="mb-1.5 block text-sm font-medium"
-							>By Shipment</label
-						>
-						<select
-							id="shipment-select"
-							bind:value={selectedShipment}
-							class="h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm font-mono"
-						>
-							<option value="">Select shipment...</option>
-							{#each data.allShipments as s}
-								<option value={s.id}>{s.shipment_number} ({s.status})</option>
-							{/each}
-						</select>
-					</div>
-					<Button variant="outline" onclick={submitByShipment} disabled={!selectedShipment}>
-						<Truck class="mr-2 h-4 w-4" />
-						Trace
-					</Button>
-				</div>
-			</div>
+			<form
+				onsubmit={(e) => {
+					e.preventDefault();
+					submitByLot();
+				}}
+				class="flex gap-2"
+			>
+				<Input
+					type="text"
+					bind:value={lotInput}
+					placeholder="Enter finished goods lot number"
+					class="max-w-md font-mono"
+				/>
+				<Button type="submit">
+					<Search class="mr-2 h-4 w-4" />
+					Trace
+				</Button>
+			</form>
 		</Card.Content>
 	</Card.Root>
 
@@ -179,7 +150,7 @@
 
 	<!-- Timeline Results -->
 	{#if data.results.length > 0}
-		{#each data.results as result, ri}
+		{#each data.results as result}
 			<Card.Root>
 				<Card.Header class="bg-muted/50">
 					<Card.Title class="flex items-center gap-3">
@@ -218,7 +189,7 @@
 									</div>
 
 									<!-- Content -->
-									<div class="flex-1 min-w-0 pt-0.5">
+									<div class="min-w-0 flex-1 pt-0.5">
 										<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
 											<span class="text-sm font-semibold">{getStepLabel(step.type)}</span>
 											{#if step.date}
@@ -226,11 +197,9 @@
 											{/if}
 										</div>
 
-										<div
-											class="mt-1.5 rounded-lg border bg-muted/30 p-3 text-sm"
-										>
+										<div class="mt-1.5 rounded-lg border bg-muted/30 p-3 text-sm">
+											<!-- Lot & product info -->
 											<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-												<!-- Lot number (clickable if different from main result) -->
 												{#if step.lot_number !== result.lot_number}
 													<button
 														class="font-mono text-xs text-blue-600 hover:underline"
@@ -241,10 +210,10 @@
 												{:else}
 													<span class="font-mono text-xs">{step.lot_number}</span>
 												{/if}
-
 												<span class="font-mono text-xs text-muted-foreground"
 													>{step.product_code}</span
 												>
+												<StatusBadge status={step.product_category} />
 												<span class="text-xs">
 													Qty: <span class="font-medium">{step.quantity}</span>
 												</span>
@@ -252,17 +221,25 @@
 
 											<!-- Type-specific details -->
 											{#if step.type === 'shipment'}
-												<div class="mt-2 flex flex-wrap gap-3 text-xs">
-													<span
-														>Shipment: <span class="font-mono font-medium"
-															>{step.details.shipment_number}</span
-														></span
-													>
-													<StatusBadge status={String(step.details.status ?? '')} />
+												<div class="mt-2 flex flex-wrap items-center gap-3 text-xs">
+													<span>
+														Shipment: <span class="font-mono font-medium">{step.details.shipment_number}</span>
+													</span>
 												</div>
 											{:else if step.type === 'pc_store' || step.type === 'line_store'}
-												<div class="mt-2 text-xs">
-													<StatusBadge status={String(step.details.status ?? '')} />
+												<div class="mt-2 flex flex-wrap items-center gap-3 text-xs">
+													{#if step.details.scanned_by}
+														<span class="flex items-center gap-1 text-muted-foreground">
+															<User class="h-3 w-3" />
+															Scanned: {step.details.scanned_by}
+														</span>
+													{/if}
+													{#if step.details.confirmed_by}
+														<span class="flex items-center gap-1 text-muted-foreground">
+															<User class="h-3 w-3" />
+															Confirmed: {step.details.confirmed_by}
+														</span>
+													{/if}
 												</div>
 											{:else if step.type === 'split'}
 												<div class="mt-2 text-xs text-muted-foreground">
@@ -276,39 +253,94 @@
 													</button>
 												</div>
 											{:else if step.type === 'work_order'}
-												<div class="mt-2 flex flex-wrap gap-3 text-xs">
+												<div class="mt-2 flex flex-wrap items-center gap-3 text-xs">
 													<span>
 														WO: <span class="font-mono font-medium"
 															>{step.details.wo_number}</span
 														>
 													</span>
 													<StatusBadge status={String(step.details.wo_type ?? '')} />
-													<StatusBadge status={String(step.details.wo_status ?? '')} />
-													{#if step.details.shift}
-														<span>Shift {step.details.shift}</span>
+													<span
+														class="rounded bg-slate-100 px-1.5 py-0.5 font-medium dark:bg-slate-800"
+													>
+														Shift {step.details.shift}
+													</span>
+													{#if step.details.recorded_by}
+														<span class="flex items-center gap-1 text-muted-foreground">
+															<User class="h-3 w-3" />
+															{step.details.recorded_by}
+														</span>
 													{/if}
 												</div>
-												{#if Number(step.details.quantity_repair) > 0 || Number(step.details.quantity_ng) > 0}
-													<div class="mt-1.5 flex gap-3 text-xs">
-														<span class="text-green-700"
+												<div class="mt-1.5 flex gap-3 text-xs">
+													<span class="text-green-700 dark:text-green-400"
+														>OK: {step.details.quantity_ok}</span
+													>
+													{#if Number(step.details.quantity_repair) > 0}
+														<span class="text-amber-600 dark:text-amber-400"
+															>Repair: {step.details.quantity_repair}</span
+														>
+													{/if}
+													{#if Number(step.details.quantity_ng) > 0}
+														<span class="text-red-600 dark:text-red-400"
+															>NG: {step.details.quantity_ng}</span
+														>
+														{#if step.details.ng_reason}
+															<span class="text-muted-foreground"
+																>({step.details.ng_reason})</span
+															>
+														{/if}
+													{/if}
+												</div>
+											{:else if step.type === 'repair'}
+												<div class="mt-2 flex flex-wrap items-center gap-3 text-xs">
+													<span
+														class="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-800 dark:bg-amber-900 dark:text-amber-200"
+													>
+														Shift {step.details.shift}
+													</span>
+													{#if step.details.recorded_by}
+														<span class="flex items-center gap-1 text-muted-foreground">
+															<User class="h-3 w-3" />
+															{step.details.recorded_by}
+														</span>
+													{/if}
+												</div>
+												<div class="mt-1.5 flex gap-3 text-xs">
+													{#if step.details.quantity_ok}
+														<span class="text-green-700 dark:text-green-400"
 															>OK: {step.details.quantity_ok}</span
 														>
-														{#if Number(step.details.quantity_repair) > 0}
-															<span class="text-amber-600"
-																>Repair: {step.details.quantity_repair}</span
+													{/if}
+													{#if step.details.quantity_ng}
+														<span class="text-red-600 dark:text-red-400"
+															>NG: {step.details.quantity_ng}</span
+														>
+														{#if step.details.ng_reason}
+															<span class="text-muted-foreground"
+																>({step.details.ng_reason})</span
 															>
 														{/if}
-														{#if Number(step.details.quantity_ng) > 0}
-															<span class="text-red-600"
-																>NG: {step.details.quantity_ng}</span
-															>
-														{/if}
-													</div>
-												{/if}
+													{/if}
+												</div>
 											{:else if step.type === 'issue'}
-												<div class="mt-2 text-xs text-muted-foreground">
-													Issued to WO:
-													<span class="font-mono">{step.details.wo_number}</span>
+												<div class="mt-2 flex flex-wrap items-center gap-3 text-xs">
+													<span class="text-muted-foreground"
+														>Issued to WO:
+														<span class="font-mono">{step.details.wo_number}</span></span
+													>
+													{#if step.details.issued_by}
+														<span class="flex items-center gap-1 text-muted-foreground">
+															<User class="h-3 w-3" />
+															Issued: {step.details.issued_by}
+														</span>
+													{/if}
+													{#if step.details.confirmed_by}
+														<span class="flex items-center gap-1 text-muted-foreground">
+															<User class="h-3 w-3" />
+															Confirmed: {step.details.confirmed_by}
+														</span>
+													{/if}
 												</div>
 											{:else if step.type === 'raw_material'}
 												<div class="mt-2 flex flex-wrap gap-3 text-xs">
@@ -338,22 +370,6 @@
 														{/if}
 													</div>
 												{/if}
-											{:else if step.type === 'repair'}
-												<div class="mt-2 flex flex-wrap gap-3 text-xs">
-													{#if step.details.shift}
-														<span>Shift {step.details.shift}</span>
-													{/if}
-													{#if step.details.quantity_ok}
-														<span class="text-green-700"
-															>OK: {step.details.quantity_ok}</span
-														>
-													{/if}
-													{#if step.details.quantity_ng}
-														<span class="text-red-600"
-															>NG: {step.details.quantity_ng}</span
-														>
-													{/if}
-												</div>
 											{/if}
 										</div>
 									</div>
@@ -366,13 +382,13 @@
 		{/each}
 	{/if}
 
-	<!-- Recent Lots for Quick Access -->
+	<!-- Recent FG Lots -->
 	{#if data.results.length === 0 && !data.error}
 		<Card.Root>
 			<Card.Header>
 				<Card.Title class="flex items-center gap-2">
 					<Package class="h-5 w-5" />
-					Recent Lots
+					Finished Goods Lots
 				</Card.Title>
 				<Card.Description>Click any lot to trace its full journey</Card.Description>
 			</Card.Header>
@@ -383,7 +399,6 @@
 							<tr class="border-b bg-muted/50">
 								<th class="px-3 py-2 text-left font-medium">Lot Number</th>
 								<th class="px-3 py-2 text-left font-medium">Product</th>
-								<th class="px-3 py-2 text-left font-medium">Category</th>
 								<th class="px-3 py-2 text-left font-medium">Source</th>
 								<th class="px-3 py-2 text-right font-medium">Qty</th>
 								<th class="px-3 py-2 text-left font-medium">Date</th>
@@ -399,12 +414,7 @@
 										>{lot.lot_number}</td
 									>
 									<td class="px-3 py-2 font-mono text-xs">{lot.product_code}</td>
-									<td class="px-3 py-2"
-										><StatusBadge status={lot.product_category} /></td
-									>
-									<td class="px-3 py-2">
-										<StatusBadge status={lot.source} />
-									</td>
+									<td class="px-3 py-2"><StatusBadge status={lot.source} /></td>
 									<td class="px-3 py-2 text-right font-medium">{lot.quantity}</td>
 									<td class="px-3 py-2 text-muted-foreground"
 										>{lot.received_date ?? '—'}</td
@@ -412,8 +422,8 @@
 								</tr>
 							{:else}
 								<tr>
-									<td colspan="6" class="px-3 py-6 text-center text-muted-foreground">
-										No lots found.
+									<td colspan="5" class="px-3 py-6 text-center text-muted-foreground">
+										No finished goods lots found.
 									</td>
 								</tr>
 							{/each}

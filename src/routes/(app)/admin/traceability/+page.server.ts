@@ -5,12 +5,13 @@ import {
 	work_orders,
 	work_order_outputs,
 	work_order_issues,
-	shipments,
-	shipment_items,
 	repairs,
-	inventories
+	inventories,
+	users,
+	shipments,
+	shipment_items
 } from '$lib/server/db/schema';
-import { eq, and, isNotNull, sql, inArray } from 'drizzle-orm';
+import { eq, and, isNotNull, sql, not, like } from 'drizzle-orm';
 import { requireRole } from '$lib/server/auth';
 import type { PageServerLoad } from './$types';
 
@@ -39,6 +40,15 @@ export type TraceResult = {
 	quantity: number;
 	timeline: TimelineStep[];
 };
+
+async function getUserName(userId: number | null): Promise<string | null> {
+	if (!userId) return null;
+	const [user] = await db
+		.select({ name: users.name })
+		.from(users)
+		.where(eq(users.id, userId));
+	return user?.name ?? null;
+}
 
 async function buildTimeline(lotId: number): Promise<TimelineStep[]> {
 	const steps: TimelineStep[] = [];
@@ -75,7 +85,7 @@ async function buildTimeline(lotId: number): Promise<TimelineStep[]> {
 
 	const meta = product.meta_data as Record<string, unknown> | null;
 
-	// Check if this lot is in a shipment
+	// Check if this lot was shipped (delivery)
 	const [shipItem] = await db
 		.select({
 			shipment_number: shipments.shipment_number,
@@ -106,7 +116,10 @@ async function buildTimeline(lotId: number): Promise<TimelineStep[]> {
 	const [pcInv] = await db
 		.select({
 			status: inventories.status,
-			scanned_at: inventories.scanned_at
+			scanned_at: inventories.scanned_at,
+			scanned_by: inventories.scanned_by,
+			confirmed_by: inventories.confirmed_by,
+			confirmed_at: inventories.confirmed_at
 		})
 		.from(inventories)
 		.where(
@@ -115,6 +128,8 @@ async function buildTimeline(lotId: number): Promise<TimelineStep[]> {
 		.limit(1);
 
 	if (pcInv) {
+		const scannedBy = await getUserName(pcInv.scanned_by);
+		const confirmedBy = await getUserName(pcInv.confirmed_by);
 		steps.push({
 			type: 'pc_store',
 			lot_number: lot.lot_number,
@@ -122,7 +137,12 @@ async function buildTimeline(lotId: number): Promise<TimelineStep[]> {
 			product_category: product.category,
 			quantity: lot.quantity,
 			date: pcInv.scanned_at,
-			details: { status: pcInv.status }
+			details: {
+				status: pcInv.status,
+				scanned_by: scannedBy,
+				confirmed_by: confirmedBy,
+				confirmed_at: pcInv.confirmed_at
+			}
 		});
 	}
 
@@ -130,7 +150,10 @@ async function buildTimeline(lotId: number): Promise<TimelineStep[]> {
 	const [lineInv] = await db
 		.select({
 			status: inventories.status,
-			scanned_at: inventories.scanned_at
+			scanned_at: inventories.scanned_at,
+			scanned_by: inventories.scanned_by,
+			confirmed_by: inventories.confirmed_by,
+			confirmed_at: inventories.confirmed_at
 		})
 		.from(inventories)
 		.where(
@@ -139,6 +162,8 @@ async function buildTimeline(lotId: number): Promise<TimelineStep[]> {
 		.limit(1);
 
 	if (lineInv) {
+		const scannedBy = await getUserName(lineInv.scanned_by);
+		const confirmedBy = await getUserName(lineInv.confirmed_by);
 		steps.push({
 			type: 'line_store',
 			lot_number: lot.lot_number,
@@ -146,7 +171,12 @@ async function buildTimeline(lotId: number): Promise<TimelineStep[]> {
 			product_category: product.category,
 			quantity: lot.quantity,
 			date: lineInv.scanned_at,
-			details: { status: lineInv.status }
+			details: {
+				status: lineInv.status,
+				scanned_by: scannedBy,
+				confirmed_by: confirmedBy,
+				confirmed_at: lineInv.confirmed_at
+			}
 		});
 	}
 
@@ -169,45 +199,12 @@ async function buildTimeline(lotId: number): Promise<TimelineStep[]> {
 
 		// Continue tracing from the parent lot
 		const parentSteps = await buildTimeline(lot.parent_lot_id);
-		// Skip duplicate store steps from parent since parent is voided
 		for (const ps of parentSteps) {
 			if (ps.type !== 'pc_store' && ps.type !== 'line_store' && ps.type !== 'shipment') {
 				steps.push(ps);
 			}
 		}
 		return steps;
-	}
-
-	// If this is a repair lot
-	if (lot.lot_number.startsWith('RPR-') && lot.work_order_output_id) {
-		const [repairInfo] = await db
-			.select({
-				shift: repairs.shift,
-				quantity_ok: repairs.quantity_ok,
-				quantity_ng: repairs.quantity_ng,
-				status: repairs.status
-			})
-			.from(repairs)
-			.innerJoin(
-				work_order_outputs,
-				eq(repairs.work_order_output_id, work_order_outputs.id)
-			)
-			.where(eq(work_order_outputs.id, lot.work_order_output_id))
-			.limit(1);
-
-		steps.push({
-			type: 'repair',
-			lot_number: lot.lot_number,
-			product_code: product.code,
-			product_category: product.category,
-			quantity: lot.quantity,
-			date: lot.received_date,
-			details: {
-				shift: repairInfo?.shift ?? null,
-				quantity_ok: repairInfo?.quantity_ok ?? null,
-				quantity_ng: repairInfo?.quantity_ng ?? null
-			}
-		});
 	}
 
 	// If produced, trace through work order
@@ -219,7 +216,10 @@ async function buildTimeline(lotId: number): Promise<TimelineStep[]> {
 				quantity_ok: work_order_outputs.quantity_ok,
 				quantity_repair: work_order_outputs.quantity_repair,
 				quantity_ng: work_order_outputs.quantity_ng,
-				shift: work_order_outputs.shift
+				ng_reason: work_order_outputs.ng_reason,
+				shift: work_order_outputs.shift,
+				recorded_by: work_order_outputs.recorded_by,
+				recorded_at: work_order_outputs.recorded_at
 			})
 			.from(work_order_outputs)
 			.where(eq(work_order_outputs.id, lot.work_order_output_id));
@@ -236,23 +236,62 @@ async function buildTimeline(lotId: number): Promise<TimelineStep[]> {
 				.where(eq(work_orders.id, output.work_order_id));
 
 			if (wo) {
+				const recordedBy = await getUserName(output.recorded_by);
+
+				// Check if there was a repair for this output
+				const [repairInfo] = await db
+					.select({
+						shift: repairs.shift,
+						quantity_ok: repairs.quantity_ok,
+						quantity_ng: repairs.quantity_ng,
+						ng_reason: repairs.ng_reason,
+						status: repairs.status,
+						recorded_by: repairs.recorded_by,
+						recorded_at: repairs.recorded_at
+					})
+					.from(repairs)
+					.where(eq(repairs.work_order_output_id, output.id))
+					.limit(1);
+
 				steps.push({
 					type: 'work_order',
 					lot_number: lot.lot_number,
 					product_code: product.code,
 					product_category: product.category,
 					quantity: lot.quantity,
-					date: wo.scheduled_date,
+					date: output.recorded_at,
 					details: {
 						wo_number: wo.wo_number,
 						wo_type: wo.type,
 						wo_status: wo.status,
 						shift: output.shift,
+						recorded_by: recordedBy,
 						quantity_ok: output.quantity_ok,
 						quantity_repair: output.quantity_repair ?? 0,
-						quantity_ng: output.quantity_ng ?? 0
+						quantity_ng: output.quantity_ng ?? 0,
+						ng_reason: output.ng_reason
 					}
 				});
+
+				// If there was a completed repair, add repair step
+				if (repairInfo && repairInfo.status === 'COMPLETED') {
+					const repairRecordedBy = await getUserName(repairInfo.recorded_by);
+					steps.push({
+						type: 'repair',
+						lot_number: lot.lot_number,
+						product_code: product.code,
+						product_category: product.category,
+						quantity: repairInfo.quantity_ok ?? 0,
+						date: repairInfo.recorded_at,
+						details: {
+							shift: repairInfo.shift,
+							recorded_by: repairRecordedBy,
+							quantity_ok: repairInfo.quantity_ok,
+							quantity_ng: repairInfo.quantity_ng,
+							ng_reason: repairInfo.ng_reason
+						}
+					});
+				}
 
 				// Get issued materials (inputs)
 				const issues = await db
@@ -260,6 +299,10 @@ async function buildTimeline(lotId: number): Promise<TimelineStep[]> {
 						product_lot_id: work_order_issues.product_lot_id,
 						quantity: work_order_issues.quantity,
 						status: work_order_issues.status,
+						issued_by: work_order_issues.issued_by,
+						issued_at: work_order_issues.issued_at,
+						confirmed_by: work_order_issues.confirmed_by,
+						confirmed_at: work_order_issues.confirmed_at,
 						lot_number: product_lots.lot_number,
 						product_code: products.code,
 						product_category: products.category
@@ -278,22 +321,25 @@ async function buildTimeline(lotId: number): Promise<TimelineStep[]> {
 					);
 
 				for (const issue of issues) {
+					const issuedBy = await getUserName(issue.issued_by);
+					const confirmedBy = await getUserName(issue.confirmed_by);
+
 					steps.push({
 						type: 'issue',
 						lot_number: issue.lot_number,
 						product_code: issue.product_code,
 						product_category: issue.product_category,
 						quantity: issue.quantity,
-						date: null,
+						date: issue.confirmed_at ?? issue.issued_at,
 						details: {
 							wo_number: wo.wo_number,
-							status: issue.status
+							issued_by: issuedBy,
+							confirmed_by: confirmedBy
 						}
 					});
 
 					// Recursively trace each issued lot
 					const childSteps = await buildTimeline(issue.product_lot_id);
-					// Only add deeper steps (work_order, issue, raw_material) to avoid duplication
 					for (const cs of childSteps) {
 						if (
 							cs.type === 'work_order' ||
@@ -346,7 +392,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	requireRole(locals, 'ADMIN', 'PLANNER', 'MPC', 'STAMPING', 'INVENTORY', 'DELIVERY');
 
 	const lotNumber = url.searchParams.get('lot')?.trim();
-	const shipmentId = url.searchParams.get('shipment');
 
 	const results: TraceResult[] = [];
 	let error: string | null = null;
@@ -370,60 +415,21 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				.from(products)
 				.where(eq(products.id, lot.product_id));
 
-			results.push({
-				lot_number: lot.lot_number,
-				product_code: prod?.code ?? '',
-				product_category: prod?.category ?? '',
-				quantity: lot.quantity,
-				timeline: await buildTimeline(lot.id)
-			});
-		}
-	} else if (shipmentId) {
-		const sid = Number(shipmentId);
-		if (isNaN(sid)) {
-			error = 'Invalid shipment ID';
-		} else {
-			const items = await db
-				.select({
-					product_lot_id: shipment_items.product_lot_id,
-					lot_number: product_lots.lot_number,
-					product_code: products.code,
-					product_category: products.category,
-					quantity: product_lots.quantity
-				})
-				.from(shipment_items)
-				.innerJoin(product_lots, eq(shipment_items.product_lot_id, product_lots.id))
-				.innerJoin(products, eq(product_lots.product_id, products.id))
-				.where(eq(shipment_items.shipment_id, sid));
-
-			if (items.length === 0) {
-				error = 'No items found in shipment';
+			if (prod?.category !== 'FINISH_GOODS') {
+				error = `Only finished goods can be traced. "${lotNumber}" is ${prod?.category?.replace(/_/g, ' ') ?? 'unknown'}.`;
 			} else {
-				for (const item of items) {
-					results.push({
-						lot_number: item.lot_number,
-						product_code: item.product_code,
-						product_category: item.product_category,
-						quantity: item.quantity,
-						timeline: await buildTimeline(item.product_lot_id)
-					});
-				}
+				results.push({
+					lot_number: lot.lot_number,
+					product_code: prod.code,
+					product_category: prod.category,
+					quantity: lot.quantity,
+					timeline: await buildTimeline(lot.id)
+				});
 			}
 		}
 	}
 
-	// Get all shipments for dropdown
-	const allShipments = await db
-		.select({
-			id: shipments.id,
-			shipment_number: shipments.shipment_number,
-			status: shipments.status
-		})
-		.from(shipments)
-		.orderBy(sql`${shipments.created_at} DESC`)
-		.limit(50);
-
-	// Get recent FG lots for quick search (only FINISH_GOODS can be traced end-to-end)
+	// Get recent FG lots for quick search (exclude repair lots)
 	const recentLots = await db
 		.select({
 			id: product_lots.id,
@@ -439,7 +445,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		.where(
 			and(
 				eq(product_lots.is_active, 1),
-				eq(products.category, 'FINISH_GOODS')
+				eq(products.category, 'FINISH_GOODS'),
+				not(like(product_lots.lot_number, 'RPR-%'))
 			)
 		)
 		.orderBy(sql`${product_lots.received_date} DESC`)
@@ -448,7 +455,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		results,
 		error,
-		allShipments,
 		recentLots
 	};
 };
