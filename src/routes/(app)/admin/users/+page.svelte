@@ -3,22 +3,27 @@
 	import PageHeader from '$lib/components/page-header.svelte';
 	import { Input } from '$lib/components/ui/input';
 	import * as Sheet from '$lib/components/ui/sheet';
+	import { Combobox } from '$lib/components/ui/combobox';
 	import type { PageData, ActionData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
 	const ROLES = ['ADMIN', 'PLANNER', 'MPC', 'STAMPING', 'INVENTORY', 'DELIVERY'];
+	const roleOptions = ROLES.map((r) => ({ value: r, label: r }));
 
 	let sheetOpen = $state(false);
 	let editUser: any = $state(null);
+	let selectedRole = $state('');
 
 	function openCreate() {
 		editUser = null;
+		selectedRole = '';
 		sheetOpen = true;
 	}
 
 	function openEdit(u: any) {
 		editUser = { ...u };
+		selectedRole = u.role;
 		sheetOpen = true;
 	}
 </script>
@@ -117,14 +122,13 @@
 				</label>
 			</div>
 			<div class="space-y-1">
-				<label class="text-sm font-medium">Role
-				<select name="role" required class="w-full rounded-md border border-input bg-background dark:bg-input/30 px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:focus-visible:border-indigo-500/40 dark:focus-visible:ring-indigo-500/20 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] transition-[color,box-shadow]">
-					<option value="">Select role...</option>
-					{#each ROLES as role}
-						<option value={role} selected={editUser?.role === role}>{role}</option>
-					{/each}
-				</select>
-				</label>
+				<label class="text-sm font-medium">Role</label>
+				<Combobox
+					options={roleOptions}
+					bind:value={selectedRole}
+					name="role"
+					placeholder="Select role..."
+				/>
 			</div>
 			<Sheet.Footer>
 				<button type="button" onclick={() => (sheetOpen = false)} class="rounded-md border px-3 py-2 text-sm hover:bg-muted">Cancel</button>

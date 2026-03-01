@@ -8,6 +8,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import { Combobox } from '$lib/components/ui/combobox';
 	import { Truck, Package, CheckCircle, Trash2 } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import type { PageData, ActionData } from './$types';
@@ -16,6 +17,15 @@
 	const s = $derived(data.shipment);
 	const canEdit = $derived(s.status === 'DRAFT');
 	let showShipConfirm = $state(false);
+
+	const lotOptions = $derived(
+		data.availableLots.map((lot: any) => ({
+			value: String(lot.id),
+			label: `${lot.lot_number} (${lot.product_code}) — ${lot.quantity}`
+		}))
+	);
+
+	let selectedLotId = $state('');
 </script>
 
 <PageHeader
@@ -111,20 +121,14 @@
 					class="flex items-end gap-3"
 				>
 					<div class="flex-1 space-y-1.5">
-						<Label for="lot-select">Lot (PC_STORE Active)</Label>
-						<select
-							id="lot-select"
+						<Label>Lot (PC_STORE Active)</Label>
+						<Combobox
+							options={lotOptions}
+							bind:value={selectedLotId}
 							name="product_lot_id"
-							required
-							class="w-full rounded-md border bg-background px-3 py-2.5 text-sm"
-						>
-							<option value="">Select lot...</option>
-							{#each data.availableLots as lot}
-								<option value={lot.id}
-									>{lot.lot_number} ({lot.product_code}) — {lot.quantity}</option
-								>
-							{/each}
-						</select>
+							placeholder="Select lot..."
+							searchPlaceholder="Search lots..."
+						/>
 					</div>
 					<div class="w-24 space-y-1.5">
 						<Label for="qty-input">Qty</Label>

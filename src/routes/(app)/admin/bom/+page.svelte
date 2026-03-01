@@ -3,6 +3,7 @@
 	import PageHeader from '$lib/components/page-header.svelte';
 	import { Input } from '$lib/components/ui/input';
 	import * as Sheet from '$lib/components/ui/sheet';
+	import { Combobox } from '$lib/components/ui/combobox';
 	import type { PageData, ActionData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -11,6 +12,7 @@
 	let editEntry: any = $state(null);
 	let filterText = $state('');
 	let selectedProductId = $state('');
+	let selectedComponentId = $state('');
 
 	const filteredEntries = $derived(
 		data.bomEntries.filter((e) =>
@@ -19,15 +21,27 @@
 		)
 	);
 
+	const productOptions = $derived(
+		data.allProducts.map((p: any) => ({ value: String(p.id), label: `${p.code} (${p.category})` }))
+	);
+
+	const componentOptions = $derived(
+		data.allProducts
+			.filter((p: any) => String(p.id) !== selectedProductId)
+			.map((p: any) => ({ value: String(p.id), label: `${p.code} (${p.category})` }))
+	);
+
 	function openCreate() {
 		editEntry = null;
 		selectedProductId = '';
+		selectedComponentId = '';
 		sheetOpen = true;
 	}
 
 	function openEdit(entry: any) {
 		editEntry = { ...entry };
 		selectedProductId = String(entry.product_id);
+		selectedComponentId = String(entry.component_product_id);
 		sheetOpen = true;
 	}
 </script>
@@ -120,41 +134,34 @@
 			{/if}
 
 			<div class="space-y-1">
-				<label class="text-sm font-medium">Product
-				<select
-					name="product_id"
-					required
-					disabled={!!editEntry}
-					bind:value={selectedProductId}
-					class="w-full rounded-md border border-input bg-background dark:bg-input/30 px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:focus-visible:border-indigo-500/40 dark:focus-visible:ring-indigo-500/20 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] transition-[color,box-shadow] disabled:opacity-50"
-				>
-					<option value="">Select product...</option>
-					{#each data.allProducts as p}
-						<option value={String(p.id)}>{p.code} ({p.category})</option>
-					{/each}
-				</select>
-				</label>
+				<label class="text-sm font-medium">Product</label>
 				{#if editEntry}
+					<div class="rounded-md border bg-muted/50 px-3 py-2 text-sm opacity-60">{editEntry.product_code}</div>
 					<input type="hidden" name="product_id" value={editEntry.product_id} />
+				{:else}
+					<Combobox
+						options={productOptions}
+						bind:value={selectedProductId}
+						name="product_id"
+						placeholder="Select product..."
+						searchPlaceholder="Search products..."
+					/>
 				{/if}
 			</div>
 
 			<div class="space-y-1">
-				<label class="text-sm font-medium">Component
-				<select
-					name="component_product_id"
-					required
-					disabled={!!editEntry}
-					class="w-full rounded-md border border-input bg-background dark:bg-input/30 px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:focus-visible:border-indigo-500/40 dark:focus-visible:ring-indigo-500/20 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] transition-[color,box-shadow] disabled:opacity-50"
-				>
-					<option value="">Select component...</option>
-					{#each data.allProducts.filter((p) => String(p.id) !== selectedProductId) as p}
-						<option value={p.id} selected={editEntry?.component_product_id === p.id}>{p.code} ({p.category})</option>
-					{/each}
-				</select>
-				</label>
+				<label class="text-sm font-medium">Component</label>
 				{#if editEntry}
+					<div class="rounded-md border bg-muted/50 px-3 py-2 text-sm opacity-60">{editEntry.component_code}</div>
 					<input type="hidden" name="component_product_id" value={editEntry.component_product_id} />
+				{:else}
+					<Combobox
+						options={componentOptions}
+						bind:value={selectedComponentId}
+						name="component_product_id"
+						placeholder="Select component..."
+						searchPlaceholder="Search components..."
+					/>
 				{/if}
 			</div>
 

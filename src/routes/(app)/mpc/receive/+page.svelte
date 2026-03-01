@@ -7,6 +7,7 @@
 	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
+	import { Combobox } from '$lib/components/ui/combobox';
 	import { Plus, Trash2, PackageCheck, Printer, Search } from '@lucide/svelte';
 	import { printLot, printLots } from '$lib/utils/print';
 	import { toast } from 'svelte-sonner';
@@ -19,6 +20,10 @@
 	let printError = $state<string | null>(null);
 	let showPrintError = $state(false);
 	let historySearch = $state('');
+
+	const productOptions = $derived(
+		data.rawMaterialProducts.map((p: any) => ({ value: String(p.id), label: p.code }))
+	);
 
 	function addRow() {
 		rows = [...rows, { product_id: '', qty: 1, supplier_lot_number: '' }];
@@ -33,13 +38,13 @@
 	const today = new Date().toISOString().slice(0, 10);
 
 	function getProductCategory(productId: string) {
-		const p = data.rawMaterialProducts.find((p) => String(p.id) === productId);
+		const p = data.rawMaterialProducts.find((p: any) => String(p.id) === productId);
 		return p?.category;
 	}
 
 	const filteredLots = $derived(
 		historySearch
-			? data.lots.filter((lot) => {
+			? data.lots.filter((lot: any) => {
 					const q = historySearch.toLowerCase();
 					return (
 						lot.lot_number.toLowerCase().includes(q) ||
@@ -136,17 +141,13 @@
 							{#each rows as row, i}
 								<Table.Row>
 									<Table.Cell>
-										<select
-											name="items[{i}][product_id]"
+										<Combobox
+											options={productOptions}
 											bind:value={row.product_id}
-											required
-											class="w-full rounded-md border bg-background px-2 py-1.5 text-sm"
-										>
-											<option value="">Select...</option>
-											{#each data.rawMaterialProducts as p}
-												<option value={p.id}>{p.code}</option>
-											{/each}
-										</select>
+											name="items[{i}][product_id]"
+											placeholder="Select..."
+											searchPlaceholder="Search products..."
+										/>
 									</Table.Cell>
 									<Table.Cell>
 										<StatusBadge status={getProductCategory(row.product_id) ?? ''} />

@@ -7,6 +7,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import { Combobox } from '$lib/components/ui/combobox';
 	import { ClipboardList, Stamp } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import type { PageData, ActionData } from './$types';
@@ -15,6 +16,15 @@
 	const wo = $derived(data.wo);
 	const isSeparating = $derived(!!wo.group_id && data.groupProducts.length > 0);
 	const totalOk = $derived(data.outputs.reduce((s, o) => s + o.quantity_ok, 0));
+
+	const shiftOptions = [
+		{ value: 'A', label: 'A' },
+		{ value: 'B', label: 'B' },
+		{ value: 'C', label: 'C' }
+	];
+
+	let shiftSep = $state('');
+	let shiftSingle = $state('');
 </script>
 
 <PageHeader
@@ -104,18 +114,13 @@
 
 					{#if isSeparating}
 						<div class="max-w-xs space-y-1.5">
-							<Label for="shift-sep">Shift</Label>
-							<select
-								id="shift-sep"
+							<Label>Shift</Label>
+							<Combobox
+								options={shiftOptions}
+								bind:value={shiftSep}
 								name="shift"
-								required
-								class="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:focus-visible:border-indigo-500/40 dark:focus-visible:ring-indigo-500/20 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] transition-[color,box-shadow]"
-							>
-								<option value="">Select shift...</option>
-								<option value="A">A</option>
-								<option value="B">B</option>
-								<option value="C">C</option>
-							</select>
+								placeholder="Select shift..."
+							/>
 						</div>
 
 						<div class="rounded-md border">
@@ -173,18 +178,13 @@
 						<input type="hidden" name="product_id" value={wo.product_id ?? ''} />
 
 						<div class="max-w-xs space-y-1.5">
-							<Label for="shift-single">Shift</Label>
-							<select
-								id="shift-single"
+							<Label>Shift</Label>
+							<Combobox
+								options={shiftOptions}
+								bind:value={shiftSingle}
 								name="shift"
-								required
-								class="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:focus-visible:border-indigo-500/40 dark:focus-visible:ring-indigo-500/20 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] transition-[color,box-shadow]"
-							>
-								<option value="">Select shift...</option>
-								<option value="A">A</option>
-								<option value="B">B</option>
-								<option value="C">C</option>
-							</select>
+								placeholder="Select shift..."
+							/>
 						</div>
 
 						<div class="grid grid-cols-3 gap-3">

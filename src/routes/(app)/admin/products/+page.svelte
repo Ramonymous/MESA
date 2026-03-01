@@ -6,6 +6,7 @@
 	import * as Table from '$lib/components/ui/table';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
+	import { Combobox } from '$lib/components/ui/combobox';
 	import { Plus, Pencil, Trash2 } from '@lucide/svelte';
 	import type { PageData, ActionData } from './$types';
 
@@ -14,6 +15,8 @@
 	let sheetOpen = $state(false);
 	let editProduct: any = $state(null);
 	let selectedCategory = $state('');
+	let selectedGroupId = $state('');
+	let selectedSource = $state('');
 
 	const CATEGORIES = [
 		'RAW_MATERIALS_COIL',
@@ -24,6 +27,13 @@
 		'STANDARD_PARTS',
 		'SINGLE_PARTS',
 		'FINISH_GOODS'
+	];
+
+	const categoryOptions = CATEGORIES.map((c) => ({ value: c, label: c.replace(/_/g, ' ') }));
+	const groupOptions = $derived(data.groups.map((g: any) => ({ value: String(g.id), label: g.name })));
+	const sourceOptions = [
+		{ value: 'PURCHASE', label: 'PURCHASE' },
+		{ value: 'PRODUCTION', label: 'PRODUCTION' }
 	];
 
 	const GROUP_CATEGORIES = [
@@ -42,12 +52,16 @@
 	function openCreate() {
 		editProduct = null;
 		selectedCategory = '';
+		selectedGroupId = '';
+		selectedSource = '';
 		sheetOpen = true;
 	}
 
 	function openEdit(p: any) {
 		editProduct = { ...p };
 		selectedCategory = p.category;
+		selectedGroupId = p.group_id ? String(p.group_id) : '';
+		selectedSource = p.meta_data?.source ?? '';
 		sheetOpen = true;
 	}
 </script>
@@ -157,34 +171,26 @@
 			</div>
 
 			<div class="space-y-2">
-				<label class="text-sm font-medium" for="category">Category</label>
-				<select
-					id="category"
-					name="category"
-					required
+				<label class="text-sm font-medium">Category</label>
+				<Combobox
+					options={categoryOptions}
 					bind:value={selectedCategory}
-					class="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:focus-visible:border-indigo-500/40 dark:focus-visible:ring-indigo-500/20 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] transition-[color,box-shadow]"
-				>
-					<option value="">Select category...</option>
-					{#each CATEGORIES as cat}
-						<option value={cat}>{cat.replace(/_/g, ' ')}</option>
-					{/each}
-				</select>
+					name="category"
+					placeholder="Select category..."
+					searchPlaceholder="Search categories..."
+				/>
 			</div>
 
 			{#if showGroupSelect}
 				<div class="space-y-2">
-					<label class="text-sm font-medium" for="group_id">Product Group</label>
-					<select
-						id="group_id"
+					<label class="text-sm font-medium">Product Group</label>
+					<Combobox
+						options={groupOptions}
+						bind:value={selectedGroupId}
 						name="group_id"
-						class="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:focus-visible:border-indigo-500/40 dark:focus-visible:ring-indigo-500/20 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] transition-[color,box-shadow]"
-					>
-						<option value="">None</option>
-						{#each data.groups as g}
-							<option value={g.id} selected={editProduct?.group_id === g.id}>{g.name}</option>
-						{/each}
-					</select>
+						placeholder="None"
+						searchPlaceholder="Search groups..."
+					/>
 				</div>
 			{/if}
 
@@ -289,21 +295,13 @@
 							/>
 						</div>
 						<div class="space-y-2">
-							<label class="text-sm font-medium" for="source">Source</label>
-							<select
-								id="source"
+							<label class="text-sm font-medium">Source</label>
+							<Combobox
+								options={sourceOptions}
+								bind:value={selectedSource}
 								name="source"
-								class="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:focus-visible:border-indigo-500/40 dark:focus-visible:ring-indigo-500/20 dark:focus-visible:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] transition-[color,box-shadow]"
-							>
-								<option value="">Select...</option>
-								<option value="PURCHASE" selected={editProduct?.meta_data?.source === 'PURCHASE'}
-									>PURCHASE</option
-								>
-								<option
-									value="PRODUCTION"
-									selected={editProduct?.meta_data?.source === 'PRODUCTION'}>PRODUCTION</option
-								>
-							</select>
+								placeholder="Select..."
+							/>
 						</div>
 					</div>
 				</div>
