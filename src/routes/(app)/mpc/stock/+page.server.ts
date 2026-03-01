@@ -1,6 +1,6 @@
 import { db } from '$lib/server/db/index';
 import { product_lots, products, work_order_issues } from '$lib/server/db/schema';
-import { eq, sql, desc } from 'drizzle-orm';
+import { eq, sql, desc, and } from 'drizzle-orm';
 import { requireRole } from '$lib/server/auth';
 import type { PageServerLoad } from './$types';
 
@@ -37,7 +37,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		})
 		.from(product_lots)
 		.innerJoin(products, eq(product_lots.product_id, products.id))
-		.where(sql`${product_lots.is_active} = 1`)
+		.where(eq(product_lots.is_active, 1))
 		.orderBy(products.code, desc(product_lots.received_date));
 
 	const issuedQuantities: Record<number, number> = {};

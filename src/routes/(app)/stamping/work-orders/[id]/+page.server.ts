@@ -7,7 +7,7 @@ import {
 	product_groups,
 	repairs
 } from '$lib/server/db/schema';
-import { eq, sum } from 'drizzle-orm';
+import { eq, sum, like } from 'drizzle-orm';
 import { error, fail } from '@sveltejs/kit';
 import { requireRole } from '$lib/server/auth';
 import type { Actions, PageServerLoad } from './$types';
@@ -105,10 +105,7 @@ export const actions: Actions = {
 					const existing = await tx
 						.select({ lot_number: product_lots.lot_number })
 						.from(product_lots)
-						.where(
-							// eslint-disable-next-line @typescript-eslint/no-explicit-any
-							(product_lots as any).lot_number.like(`${lotPrefix}%`)
-						)
+						.where(like(product_lots.lot_number, `${lotPrefix}%`))
 						.orderBy(product_lots.lot_number);
 					const seq = existing.length > 0 ? Number(existing[0].lot_number.split('-').pop()) + 1 : 1;
 					const lot_number = `${lotPrefix}${String(seq).padStart(3, '0')}`;
@@ -177,10 +174,7 @@ export const actions: Actions = {
 				const existing = await tx
 					.select({ lot_number: product_lots.lot_number })
 					.from(product_lots)
-					.where(
-						// eslint-disable-next-line @typescript-eslint/no-explicit-any
-						(product_lots as any).lot_number.like(`${lotPrefix}%`)
-					)
+					.where(like(product_lots.lot_number, `${lotPrefix}%`))
 					.orderBy(product_lots.lot_number);
 				const seq = existing.length > 0 ? Number(existing[0].lot_number.split('-').pop()) + 1 : 1;
 				const lot_number = `${lotPrefix}${String(seq).padStart(3, '0')}`;
