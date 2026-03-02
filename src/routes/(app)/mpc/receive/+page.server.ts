@@ -3,62 +3,35 @@ import { product_lots, products } from '$lib/server/db/schema';
 import { eq, desc, inArray, and, sql } from 'drizzle-orm';
 import { fail } from '@sveltejs/kit';
 import { requireRole } from '$lib/server/auth';
+import { getLotsWithProducts, getRawMaterialProductsWithSpecs } from '$lib/server/db/queries';
 import type { Actions, PageServerLoad } from './$types';
+
+const RAW_MATERIAL_CATEGORIES = [
+	'RAW_MATERIALS_COIL',
+	'RAW_MATERIALS_BLANKING',
+	'RAW_MATERIALS_BLANKING_SEPARATING',
+	'RAW_MATERIALS_SHEET',
+	'RAW_MATERIALS_SHEET_SEPARATING'
+];
 
 export const load: PageServerLoad = async ({ locals }) => {
 	requireRole(locals, 'MPC', 'ADMIN');
-	type LotRow = {
-		id: number;
-		lot_number: string;
-		supplier_lot_number: string | null;
-		supplier: string | null;
-		quantity: number;
-		received_date: string;
-		product_code: string;
-		product_category: string;
-	};
-	const lots: LotRow[] = await db
-		.select({
-			id: product_lots.id,
-			lot_number: product_lots.lot_number,
-			supplier_lot_number: product_lots.supplier_lot_number,
-			supplier: product_lots.supplier,
-			quantity: product_lots.quantity,
-			received_date: product_lots.received_date,
-			product_code: products.code,
-			product_category: products.category
-		})
-		.from(product_lots)
-		.innerJoin(products, eq(product_lots.product_id, products.id))
-		.where(eq(product_lots.source, 'PURCHASED'))
-		.orderBy(desc(product_lots.id));
 
-	const rawMaterialProducts = await db
-		.select({
-			id: products.id,
-			code: products.code,
-			meta_data: products.meta_data
-		})
-		.from(products)
-		.where(
-			and(
-				inArray(products.category, [
-					'RAW_MATERIALS_COIL',
-					'RAW_MATERIALS_BLANKING',
-					'RAW_MATERIALS_BLANKING_SEPARATING',
-					'RAW_MATERIALS_SHEET',
-					'RAW_MATERIALS_SHEET_SEPARATING',
-					'STANDARD_PARTS'
-				] as any[]),
-				sql`${products.meta_data}->>'source' = 'PURCHASE'`
-			)
-		)
-		.orderBy(products.code);
+	const [lots, allProducts] = await Promise.all([
+		getLotsWithProducts([eq(product_lots.source, 'PURCHASED')]),
+		getRawMaterialProductsWithSpecs()
+	]);
 
-	return { lots, rawMaterialProducts };
+	const rawMaterialProducts = allProducts
+		.filter((p) => (p.meta_data?.source as string) === 'PURCHASE')
+		.filter((p) => RAW_MATERIAL_CATEGORIES.includes(p.category));
+
+	const rawMaterialLots = lots.filter((l) => RAW_MATERIAL_CATEGORIES.includes(l.product_category));
+
+	return { lots: rawMaterialLots, rawMaterialProducts };
 };
 
-function generateLotNumber(productCode: string, receivedDate: string, seq: number): string {
+function generateLotNumber(receivedDate: string, seq: number): string {
 	const datePart = receivedDate.replace(/-/g, '').slice(2);
 	const seqPart = String(seq).padStart(3, '0');
 	return `LOT-RM-${datePart}-${seqPart}`;
@@ -114,15 +87,14 @@ export const actions: Actions = {
 				return fail(400, { error: `Product not found for row` });
 			}
 
+			const prefix = `LOT-RM-${date.replace(/-/g, '').slice(2)}`;
 			const existingCountResult = await db
 				.select({ count: sql<number>`count(*)` })
 				.from(product_lots)
-				.where(
-					and(eq(product_lots.product_id, item.product_id), eq(product_lots.received_date, date))
-				);
+				.where(sql`${product_lots.lot_number} LIKE ${prefix + '%'}`);
 
 			const seq = (existingCountResult[0]?.count ?? 0) + 1;
-			const lot_number = generateLotNumber(product[0].code, date, seq);
+			const lot_number = generateLotNumber(date, seq);
 
 			inserts.push({
 				product_id: item.product_id,
@@ -138,7 +110,6 @@ export const actions: Actions = {
 
 		await db.insert(product_lots).values(inserts);
 
-		// Get the inserted lot IDs
 		const newLots = await db
 			.select({ id: product_lots.id, lot_number: product_lots.lot_number })
 			.from(product_lots)

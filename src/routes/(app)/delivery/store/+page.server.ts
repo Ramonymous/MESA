@@ -1,43 +1,18 @@
 import { db } from '$lib/server/db/index';
-import { inventories, product_lots, products } from '$lib/server/db/schema';
+import { product_lots, products, inventories } from '$lib/server/db/schema';
 import { eq, and } from 'drizzle-orm';
 import { fail } from '@sveltejs/kit';
 import { requireRole } from '$lib/server/auth';
+import { getProductsByCategory, getStoreInventories } from '$lib/server/db/queries';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	requireRole(locals, 'DELIVERY', 'ADMIN');
 
-	const finishGoodsCategories = ['FINISH_GOODS'];
-
-	const allProducts = await db
-		.select({
-			id: products.id,
-			code: products.code,
-			category: products.category,
-			meta_data: products.meta_data
-		})
-		.from(products)
-		.where(eq(products.category, 'FINISH_GOODS'));
-
-	const store = await db
-		.select({
-			id: inventories.id,
-			quantity: inventories.quantity,
-			status: inventories.status,
-			scanned_at: inventories.scanned_at,
-			confirmed_at: inventories.confirmed_at,
-			lot_number: product_lots.lot_number,
-			product_code: products.code,
-			product_id: products.id,
-			product_category: products.category,
-			meta_data: products.meta_data,
-			product_lot_id: inventories.product_lot_id
-		})
-		.from(inventories)
-		.innerJoin(product_lots, eq(inventories.product_lot_id, product_lots.id))
-		.innerJoin(products, eq(product_lots.product_id, products.id))
-		.where(eq(inventories.store, 'PC_STORE'));
+	const [productsData, storeInventories] = await Promise.all([
+		getProductsByCategory('FINISH_GOODS'),
+		getStoreInventories('PC_STORE')
+	]);
 
 	const stock: Record<
 		number,
@@ -50,7 +25,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 			lot_count: number;
 		}
 	> = {};
-
 	const lotsByProduct: Record<
 		number,
 		{
@@ -65,7 +39,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		}[]
 	> = {};
 
-	for (const product of allProducts) {
+	for (const product of productsData) {
 		stock[product.id] = {
 			product_id: product.id,
 			product_code: product.code,
@@ -77,31 +51,25 @@ export const load: PageServerLoad = async ({ locals }) => {
 		lotsByProduct[product.id] = [];
 	}
 
-	for (const item of store) {
-		if (!lotsByProduct[item.product_id]) {
-			lotsByProduct[item.product_id] = [];
-		}
+	for (const item of storeInventories) {
+		if (!lotsByProduct[item.product_id]) lotsByProduct[item.product_id] = [];
 		lotsByProduct[item.product_id].push({
 			id: item.id,
 			lot_number: item.lot_number,
 			product_category: item.product_category,
-			meta_data: item.meta_data,
+			meta_data: item.meta_data || {},
 			quantity: item.quantity,
 			status: item.status,
 			scanned_at: item.scanned_at,
 			confirmed_at: item.confirmed_at
 		});
-
 		if (item.status === 'ACTIVE' && stock[item.product_id]) {
 			stock[item.product_id].total_quantity += item.quantity;
-			stock[item.product_id].lot_count += 1;
+			stock[item.product_id].lot_count++;
 		}
 	}
 
-	return {
-		stock: Object.values(stock),
-		lotsByProduct
-	};
+	return { stock: Object.values(stock), lotsByProduct };
 };
 
 export const actions: Actions = {

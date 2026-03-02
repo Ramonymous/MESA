@@ -216,7 +216,7 @@
 														<ArrowRight class="h-3 w-3" />
 														<span class="font-mono">{bom.component_code}</span>
 														<span class="ml-auto font-medium text-foreground tabular-nums"
-															>× {bom.quantity * sp.qty}</span
+															>× {Math.round(sp.qty * sp.meta_data?.weight_per_sheet)} KG</span
 														>
 													</div>
 												{/each}

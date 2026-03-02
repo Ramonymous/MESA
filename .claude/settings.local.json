@@ -1,21 +1,22 @@
 {
-	"permissions": {
-		"allow": [
-			"Bash(bunx drizzle-kit push:*)",
-			"Bash(find D:\\\\DEVELOPMENT\\\\APPS\\\\mesa\\\\src\\\\routes\\\\\\(app\\)\\\\planner:*)",
-			"Bash(tail:*)",
-			"Bash(grep:*)",
-			"Bash(grep ERROR\\\\|COMPLETED:*)",
-			"Bash(grep a11y_label_has_associated_control:*)",
-			"Bash(head:*)",
-			"WebFetch(domain:www.shadcn-svelte.com)",
-			"Bash(ls:*)",
-			"Bash(grep ERROR:*)",
-			"Bash(cd \"D:/DEVELOPMENT/APPS/mesa\" && bun run check 2>&1)",
-			"Bash(cd:*)",
-			"Bash(sed:*)",
-			"WebFetch(domain:aceternity.sveltekit.io)",
-			"Bash(cd /d/DEVELOPMENT/APPS/mesa && bun run check 2>&1)"
-		]
-	}
+  "permissions": {
+    "allow": [
+      "Bash(bunx drizzle-kit push:*)",
+      "Bash(find D:\\\\DEVELOPMENT\\\\APPS\\\\mesa\\\\src\\\\routes\\\\\\(app\\)\\\\planner:*)",
+      "Bash(tail:*)",
+      "Bash(grep:*)",
+      "Bash(grep ERROR\\\\|COMPLETED:*)",
+      "Bash(grep a11y_label_has_associated_control:*)",
+      "Bash(head:*)",
+      "WebFetch(domain:www.shadcn-svelte.com)",
+      "Bash(ls:*)",
+      "Bash(grep ERROR:*)",
+      "Bash(cd \"D:/DEVELOPMENT/APPS/mesa\" && bun run check 2>&1)",
+      "Bash(cd:*)",
+      "Bash(sed:*)",
+      "WebFetch(domain:aceternity.sveltekit.io)",
+      "Bash(cd /d/DEVELOPMENT/APPS/mesa && bun run check 2>&1)",
+      "Bash(cat:*)"
+    ]
+  }
 }

@@ -1,5 +1,7 @@
 <script lang="ts">
 	import * as Sidebar from '$lib/components/ui/sidebar';
+	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
+	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 	import { page } from '$app/state';
 	import { derived, writable } from 'svelte/store';
 	import {
@@ -16,11 +18,14 @@
 		ArrowLeftRight,
 		Sun,
 		Moon,
-		GitMerge
+		GitMerge,
+		LogOut,
+		ChevronDown
 	} from '@lucide/svelte';
 	import { toggleMode, mode } from 'mode-watcher';
 
-	const currentMode = $derived(mode.current);
+	let { user } = $props<{ user: User | null }>();
+	let showLogoutDialog = $state(false);
 
 	type User = {
 		id: number;
@@ -30,7 +35,7 @@
 		permissions: string[];
 	};
 
-	const { user } = $props<{ user: User | null }>();
+	const currentMode = $derived(mode.current);
 
 	const NAV_BY_ROLE: Record<string, any> = {
 		ADMIN: {
@@ -41,10 +46,15 @@
 				{ title: 'Users', url: '/admin/users', icon: Users }
 			],
 			Planner: [{ title: 'Work Orders', url: '/planner/work-orders', icon: ClipboardList }],
-			MPC: [
-				{ title: 'Raw Material Stock', url: '/mpc/stock', icon: Boxes },
-				{ title: 'Receive Material', url: '/mpc/receive', icon: ScanLine },
-				{ title: 'Issue Material', url: '/mpc/issues', icon: ArrowLeftRight }
+			'MPC RM': [
+				{ title: 'Stock', url: '/mpc/stock', icon: Boxes },
+				{ title: 'Receive', url: '/mpc/receive', icon: ScanLine },
+				{ title: 'Issue', url: '/mpc/issues', icon: ArrowLeftRight }
+			],
+			'MPC STD': [
+				{ title: 'Stock', url: '/mpc/stock-std', icon: Boxes },
+				{ title: 'Receive', url: '/mpc/receive-std', icon: ScanLine },
+				{ title: 'Issue', url: '/mpc/issues-std', icon: ArrowLeftRight }
 			],
 			Stamping: [
 				{ title: 'Work Orders', url: '/stamping/work-orders', icon: ClipboardList },
@@ -64,10 +74,15 @@
 			]
 		},
 		PLANNER: [{ title: 'Work Orders', url: '/planner/work-orders', icon: ClipboardList }],
-		MPC: [
-			{ title: 'Receive Material', url: '/mpc/receive', icon: ScanLine },
-			{ title: 'Raw Material Stock', url: '/mpc/stock', icon: Boxes },
-			{ title: 'Issue Material', url: '/mpc/issues', icon: ArrowLeftRight }
+		'MPC RM': [
+			{ title: 'Stock', url: '/mpc/stock', icon: Boxes },
+			{ title: 'Receive', url: '/mpc/receive', icon: ScanLine },
+			{ title: 'Issue', url: '/mpc/issues', icon: ArrowLeftRight }
+		],
+		'MPC STD': [
+			{ title: 'Stock', url: '/mpc/stock-std', icon: Boxes },
+			{ title: 'Receive', url: '/mpc/receive-std', icon: ScanLine },
+			{ title: 'Issue', url: '/mpc/issues-std', icon: ArrowLeftRight }
 		],
 		STAMPING: [
 			{ title: 'Work Orders', url: '/stamping/work-orders', icon: ClipboardList },
@@ -104,15 +119,24 @@
 		userStore.set(user);
 	});
 
-	const navAdminItems = derived(userStore, ($user) => {
-		if (!$user || $user.role !== 'ADMIN') return null;
-		return NAV_BY_ROLE.ADMIN as NavAdmin;
+	const navGroupedItems = derived(userStore, ($user) => {
+		if (!$user) return null;
+		const items = NAV_BY_ROLE[$user.role];
+		if (!items) return null;
+		// Check if it's a grouped object (has nested objects with arrays) or a flat array
+		if (Array.isArray(items)) return null;
+		return items as NavAdmin;
 	});
 	const navItems = derived(userStore, ($user) => {
-		if (!$user || $user.role === 'ADMIN') return [] as NavItem[];
-		return (NAV_BY_ROLE[$user.role] ?? []) as NavItem[];
+		if (!$user) return [] as NavItem[];
+		const items = NAV_BY_ROLE[$user.role];
+		if (!items || !Array.isArray(items)) return [] as NavItem[];
+		return items as NavItem[];
 	});
 	const currentPath = $derived(page.url.pathname);
+	function isActive(path: string, url: string): boolean {
+		return path === url || path.startsWith(url + '/');
+	}
 </script>
 
 <Sidebar.Root>
@@ -143,19 +167,19 @@
 							</Sidebar.MenuButton>
 						</a>
 						<a href="/traceability" class="w-full">
-							<Sidebar.MenuButton isActive={currentPath.startsWith('/traceability')}>
+							<Sidebar.MenuButton isActive={isActive(currentPath, '/traceability')}>
 								<ArrowLeftRight class="mr-2 h-4 w-4" />
 								Traceability
 							</Sidebar.MenuButton>
 						</a>
 					</Sidebar.MenuItem>
-					{#if $userStore && $userStore.role === 'ADMIN' && $navAdminItems}
-						{#each Object.entries($navAdminItems) as [category, items]}
+					{#if $userStore && $userStore.role === 'ADMIN' && $navGroupedItems}
+						{#each Object.entries($navGroupedItems) as [category, items]}
 							<Sidebar.GroupLabel class="mt-2">{category}</Sidebar.GroupLabel>
 							{#each items as item}
 								<Sidebar.MenuItem>
 									<a href={item.url} class="w-full">
-										<Sidebar.MenuButton isActive={currentPath.startsWith(item.url)}>
+										<Sidebar.MenuButton isActive={isActive(currentPath, item.url)}>
 											{#if item.icon}
 												<item.icon class="mr-2 h-4 w-4" />
 											{/if}
@@ -170,7 +194,7 @@
 							{#if itemObj && typeof itemObj === 'object' && 'url' in itemObj && 'title' in itemObj}
 								<Sidebar.MenuItem>
 									<a href={itemObj.url} class="w-full">
-										<Sidebar.MenuButton isActive={currentPath.startsWith(itemObj.url)}>
+										<Sidebar.MenuButton isActive={isActive(currentPath, itemObj.url)}>
 											{#if itemObj.icon}
 												<itemObj.icon class="mr-2 h-4 w-4" />
 											{/if}
@@ -188,38 +212,67 @@
 
 	<Sidebar.Footer>
 		{#if $userStore}
-			<div class="flex items-center gap-2 px-2 py-2">
-				<div
-					class="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-sm font-medium"
-				>
-					{$userStore.name.charAt(0).toUpperCase()}
-				</div>
-				<div class="min-w-0 flex-1">
-					<p class="truncate text-sm font-medium">{$userStore.name}</p>
-					<p class="truncate text-xs text-muted-foreground">
-						{ROLE_LABELS[$userStore.role] ?? $userStore.role}
-					</p>
-				</div>
-				<button
-					onclick={toggleMode}
-					class="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-					aria-label="Toggle theme"
-				>
-					{#if currentMode === 'light'}
-						<Moon class="h-4 w-4" />
-					{:else}
-						<Sun class="h-4 w-4" />
-					{/if}
-				</button>
-				<form method="POST" action="/logout">
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
 					<button
-						type="submit"
-						class="text-xs text-muted-foreground transition-colors hover:text-foreground"
+						class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
 					>
-						Logout
+						<div
+							class="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-sm font-medium"
+						>
+							{$userStore.name.charAt(0).toUpperCase()}
+						</div>
+						<div class="min-w-0 flex-1 text-left">
+							<p class="truncate font-medium">{$userStore.name}</p>
+							<p class="truncate text-xs text-muted-foreground">
+								{ROLE_LABELS[$userStore.role] ?? $userStore.role}
+							</p>
+						</div>
+						<ChevronDown class="h-4 w-4 text-muted-foreground" />
 					</button>
-				</form>
-			</div>
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content class="w-56" align="start" side="top">
+					<DropdownMenu.Item onclick={toggleMode}>
+						{#if currentMode === 'light'}
+							<Moon class="mr-2 h-4 w-4" />
+							<span>Dark Mode</span>
+						{:else}
+							<Sun class="mr-2 h-4 w-4" />
+							<span>Light Mode</span>
+						{/if}
+					</DropdownMenu.Item>
+					<DropdownMenu.Separator />
+					<DropdownMenu.Item onclick={() => (showLogoutDialog = true)} class="text-red-600">
+						<LogOut class="mr-2 h-4 w-4" />
+						<span>Logout</span>
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+
+			<AlertDialog.Root open={showLogoutDialog} onOpenChange={(open) => (showLogoutDialog = open)}>
+				<AlertDialog.Trigger />
+				<AlertDialog.Portal>
+					<AlertDialog.Overlay class="fixed inset-0 z-50 bg-black/80" />
+					<AlertDialog.Content
+						class="fixed top-[50%] left-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 sm:rounded-lg"
+					>
+						<AlertDialog.Header>
+							<AlertDialog.Title>Confirm Logout</AlertDialog.Title>
+							<AlertDialog.Description>
+								Are you sure you want to log out? Any unsaved changes will be lost.
+							</AlertDialog.Description>
+						</AlertDialog.Header>
+						<AlertDialog.Footer>
+							<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
+							<form method="POST" action="/logout">
+								<AlertDialog.Action type="submit" class="bg-red-600 hover:bg-red-700">
+									Logout
+								</AlertDialog.Action>
+							</form>
+						</AlertDialog.Footer>
+					</AlertDialog.Content>
+				</AlertDialog.Portal>
+			</AlertDialog.Root>
 		{/if}
 	</Sidebar.Footer>
 	<Sidebar.Rail />

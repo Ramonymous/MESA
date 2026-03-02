@@ -86,10 +86,10 @@
 </script>
 
 <svelte:head>
-	<title>Receive Material - MESA</title>
+	<title>Receive Raw Materials - MESA</title>
 </svelte:head>
 
-<PageHeader breadcrumbs={[{ label: 'MPC' }, { label: 'Receive Material' }]} />
+<PageHeader breadcrumbs={[{ label: 'MPC RM' }, { label: 'Receive' }]} />
 
 <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
 	<form
@@ -112,7 +112,7 @@
 			<Card.Header>
 				<Card.Title class="flex items-center gap-2">
 					<PackageCheck class="h-5 w-5" />
-					Receipt Header
+					Raw Material Receipt
 				</Card.Title>
 			</Card.Header>
 			<Card.Content>
@@ -140,7 +140,6 @@
 						<Table.Header>
 							<Table.Row>
 								<Table.Head class="font-medium">Product</Table.Head>
-
 								<Table.Head class="font-medium">Qty</Table.Head>
 								<Table.Head class="font-medium">Supplier Lot No.</Table.Head>
 								<Table.Head class="w-10"></Table.Head>
@@ -215,7 +214,7 @@
 	<Card.Root>
 		<Card.Header class="flex flex-row items-center justify-between">
 			<div class="flex-1">
-				<Card.Title>Received Lots History</Card.Title>
+				<Card.Title>Raw Material Lots History</Card.Title>
 			</div>
 			<div class="flex items-center gap-2">
 				<div class="relative">
@@ -253,7 +252,8 @@
 							<Table.Cell class="font-mono text-xs">{lot.lot_number}</Table.Cell>
 							<Table.Cell class="font-mono text-xs">{lot.product_code}</Table.Cell>
 							<Table.Cell class="text-muted-foreground">{lot.supplier ?? '—'}</Table.Cell>
-							<Table.Cell class="text-muted-foreground">{lot.supplier_lot_number ?? '—'}</Table.Cell
+							<Table.Cell class="text-muted-foreground"
+								>{lot.supplier_lot_number ?? '—'}</Table.Cell
 							>
 							<Table.Cell class="text-right">{lot.quantity.toLocaleString()}</Table.Cell>
 							<Table.Cell class="text-muted-foreground">{lot.received_date}</Table.Cell>
@@ -265,7 +265,7 @@
 						</Table.Row>
 					{:else}
 						<Table.Row>
-							<Table.Cell colspan={8} class="h-24 text-center text-muted-foreground">
+							<Table.Cell colspan={7} class="h-24 text-center text-muted-foreground">
 								No received lots yet.
 							</Table.Cell>
 						</Table.Row>

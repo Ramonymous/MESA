@@ -44,7 +44,7 @@
 		})),
 		...data.separatingGroups.map((g) => ({
 			value: `group:${g.id}`,
-			label: `${g.name} (Group · ${g.products.length} products)`
+			label: `${g.name} (Separating · ${g.products.length} products)`
 		}))
 	]);
 
@@ -155,7 +155,7 @@
 					<div class="flex items-center justify-between border-b px-5 py-3">
 						<div class="flex items-center gap-2">
 							<Package class="h-4 w-4 text-muted-foreground" />
-							<h3 class="text-sm font-medium">Output Products / Groups</h3>
+							<h3 class="text-sm font-medium">Output Products</h3>
 							<span
 								class="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground tabular-nums"
 								>{filledRows.length} item{filledRows.length !== 1 ? 's' : ''}</span
@@ -169,7 +169,7 @@
 					<Table.Root>
 						<Table.Header>
 							<Table.Row>
-								<Table.Head class="pl-5">Product / Group</Table.Head>
+								<Table.Head class="pl-5">Product</Table.Head>
 								<Table.Head class="w-36">Target Qty</Table.Head>
 								<Table.Head class="w-12"></Table.Head>
 							</Table.Row>
@@ -182,7 +182,7 @@
 											options={allOptions}
 											bind:value={row.product_id}
 											name="items[{i}][selection]"
-											placeholder="Select product or group..."
+											placeholder="Select product..."
 											searchPlaceholder="Search..."
 										/>
 									</Table.Cell>

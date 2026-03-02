@@ -37,7 +37,7 @@
 	<title>Material Issues - MESA</title>
 </svelte:head>
 
-<PageHeader breadcrumbs={[{ label: 'MPC' }, { label: 'Issue Material' }]} />
+<PageHeader breadcrumbs={[{ label: 'MPC RM' }, { label: 'Issue' }]} />
 
 <div class="flex flex-1 flex-col gap-4 p-4">
 	<!-- Stat Cards -->

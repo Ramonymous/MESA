@@ -3,11 +3,12 @@ import { product_groups, products } from '$lib/server/db/schema';
 import { eq, count } from 'drizzle-orm';
 import { fail, redirect } from '@sveltejs/kit';
 import { requireRole } from '$lib/server/auth';
+import { productGroupCache } from '$lib/server/db/cache';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	requireRole(locals, 'ADMIN');
-	const groups = await db.select().from(product_groups).orderBy(product_groups.name);
+	const groups = await db.select().from(product_groups).orderBy(product_groups.id);
 	return { groups };
 };
 
@@ -18,6 +19,7 @@ export const actions: Actions = {
 		const name = String(data.get('name') ?? '').trim();
 		if (!name) return fail(400, { error: 'Name is required', action: 'create' });
 		await db.insert(product_groups).values({ name });
+		productGroupCache.clear();
 		return { success: true };
 	},
 
@@ -28,6 +30,7 @@ export const actions: Actions = {
 		const name = String(data.get('name') ?? '').trim();
 		if (!name) return fail(400, { error: 'Name is required', action: 'update' });
 		await db.update(product_groups).set({ name }).where(eq(product_groups.id, id));
+		productGroupCache.clear();
 		return { success: true };
 	},
 
@@ -46,6 +49,7 @@ export const actions: Actions = {
 			});
 		}
 		await db.delete(product_groups).where(eq(product_groups.id, id));
+		productGroupCache.clear();
 		return { success: true };
 	}
 };

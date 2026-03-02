@@ -148,6 +148,57 @@ await db.update(products).set({ code: 'XYZ' }).where(eq(products.id, id));
 await db.delete(products).where(eq(products.id, id));
 ```
 
+### Reusable Database Helpers
+
+There are reusable query and transformation helpers in `src/lib/server/db/`:
+
+**Queries** (`queries.ts`):
+
+- `getLotsWithProducts(conditions)` - Product-lot joins with optional filters
+- `getActiveLotsWithProducts()` - Active lots with product info
+- `getWorkOrdersWithDetails(conditions)` - Work orders with product/group details
+- `getStoreInventories(store, status?)` - Inventory records by store
+- `getActiveStoreInventories(store)` - Active inventory for a store
+- `getIssuedQuantitiesByLot()` - Issued quantities for stock calculation
+- `getProductsByCategory(category)` - Products by category (cached, 5 min TTL)
+- `getAllProducts()` - All products (cached)
+- `getProductGroups()` - All product groups (cached)
+- `getUserById(id)`, `getUserName(id)`, `getUsersMap()` - User lookups
+- `getWorkOrderOutputsWithDetails(woTypes)` - Stamping outputs with WO details
+- `getWorkOrdersWithDetails(conditions)` - Work orders with product/group details
+- `getWorkOrdersByTypes(types, excludeDraft)` - Work orders filtered by type(s)
+- `getRepairsWithDetails()` - Repair records with WO and product details
+
+**Transformers** (`transformers.ts`):
+
+- `aggregateStockByProduct(lots, products, issuedQuantities)` - Calculate stock levels
+- `aggregateInventoryStockByProduct(inventories, products)` - Aggregate inventory stock
+- `buildLotsByProductMap(lots)` - Group lots by product
+- `groupInventoriesByProduct(inventories)` - Group inventory records
+
+**Caching** (`cache.ts`):
+
+- Product and product group queries are cached for 5 minutes
+- Use `productCache.delete('all')` to invalidate product cache after mutations
+- Use `productGroupCache.delete('all')` to invalidate group cache
+
+Example usage:
+
+```typescript
+import { getProductsByCategory, getActiveStoreInventories } from '$lib/server/db/queries';
+import { aggregateInventoryStockByProduct } from '$lib/server/db/transformers';
+
+export const load = async () => {
+	const [products, inventories] = await Promise.all([
+		getProductsByCategory('FINISH_GOODS'),
+		getActiveStoreInventories('PC_STORE')
+	]);
+
+	const { stock, lotsByProduct } = aggregateInventoryStockByProduct(inventories, products);
+	return { stock, lotsByProduct };
+};
+```
+
 ### Auth & Permissions
 
 - Auth uses custom session-based auth (sessions table)
