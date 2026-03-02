@@ -508,19 +508,84 @@ export async function generateMultipleLabels(labels: LotLabelData[]): Promise<js
 	if (labels.length === 0) throw new Error('No labels provided');
 	if (labels.length === 1) return generateLotLabel(labels[0]);
 
-	let combinedDoc: jsPDF | null = null;
+	const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [H, W] });
 
 	for (let i = 0; i < labels.length; i++) {
-		const pageDoc = await generateLotLabel(labels[i]);
+		if (i > 0) doc.addPage([H, W], 'portrait');
 
-		if (i === 0) {
-			combinedDoc = pageDoc;
-		} else {
-			combinedDoc!.addPage([W, H], 'portrait');
-			const imgData = pageDoc.output('datauristring');
-			combinedDoc!.addImage(imgData, 'JPEG', 0, 0, W, H);
+		const data = labels[i];
+		const qrDataUrl = await makeQR(data.lot_number);
+
+		await drawFrame(doc, {
+			accent: C.black,
+			headerBg: C.black,
+			typeLabel: 'LOT LABEL',
+			qrBg: C.grayBg,
+			qrBorderColor: C.black,
+			qrDataUrl,
+			qrText: data.lot_number,
+			qrTextColor: C.black
+		});
+
+		let y = DETAILS_TOP + 5;
+		const isFinishGoods = data.category === 'FINISH_GOODS';
+
+		fieldLabel(doc, 'PRODUCT', COL1_X, y);
+		fieldLabel(doc, 'QUANTITY', W - MARGIN, y, { align: 'right' });
+
+		const yValue1 = y + ROW_LABEL_H + 1;
+		fieldValue(doc, data.product_code, COL1_X, yValue1, { size: 12, bold: true, maxWidth: COL1_W });
+		fieldValueR(doc, String(data.quantity), W - MARGIN, yValue1, { size: 16, bold: true });
+
+		doc.setFontSize(5);
+		doc.setFont('helvetica', 'normal');
+		doc.setTextColor(...C.grayLabel);
+		doc.text(data.unit ?? 'pcs', W - MARGIN, yValue1 + 2.5, { align: 'right' });
+
+		const yGaras1 = yValue1 + ROW_VALUE_H + ROW_GAP;
+		hRule(doc, yGaras1);
+		y = yGaras1 + ROW_POST_GAP;
+
+		fieldLabel(doc, 'CATEGORY', COL1_X, y);
+		fieldLabel(doc, isFinishGoods ? 'PRODUCTION DATE' : 'RECEIVED', COL2_X, y);
+
+		const yValue2 = y + ROW_LABEL_H + 1;
+		fieldValue(doc, formatCategoryDisplay(data.category), COL1_X, yValue2, {
+			size: 7,
+			maxWidth: COL1_W
+		});
+		fieldValue(doc, data.received_date ?? new Date().toISOString().slice(0, 10), COL2_X, yValue2, {
+			size: 7,
+			maxWidth: COL2_W
+		});
+
+		const yGaras2 = yValue2 + ROW_VALUE_H + ROW_GAP;
+		hRule(doc, yGaras2);
+		y = yGaras2 + ROW_POST_GAP;
+
+		if (data.supplier) {
+			fieldLabel(doc, 'SUPPLIER', COL1_X, y);
+			const yValue3 = y + ROW_LABEL_H + 1;
+			fieldValue(doc, data.supplier, COL1_X, yValue3, { size: 7, maxWidth: FULL_W });
+			const yGaras3 = yValue3 + ROW_VALUE_H + ROW_GAP;
+			hRule(doc, yGaras3);
+			y = yGaras3 + ROW_POST_GAP;
+		}
+
+		if (isFinishGoods && data.shift) {
+			fieldLabel(doc, 'SHIFT', COL1_X, y);
+			const yValue4 = y + ROW_LABEL_H + 1;
+			fieldValue(doc, data.shift, COL1_X, yValue4, { size: 7, bold: true, maxWidth: FULL_W });
+		} else if (data.specs) {
+			fieldLabel(doc, 'SPECS', COL1_X, y);
+			const yValue4 = y + ROW_LABEL_H + 1;
+			fieldValue(doc, data.specs, COL1_X, yValue4, {
+				size: 6.5,
+				color: C.grayMuted,
+				maxWidth: FULL_W
+			});
 		}
 	}
 
-	return combinedDoc!;
+	return doc;
 }

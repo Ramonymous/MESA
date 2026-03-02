@@ -45,6 +45,7 @@ type PlannedLot = {
 	lot_number: string;
 	quantity: number;
 	product_code: string | null;
+	is_printed: boolean;
 };
 
 type Summary = {
@@ -164,7 +165,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 						id: work_order_planned_lots.id,
 						lot_number: work_order_planned_lots.lot_number,
 						quantity: work_order_planned_lots.quantity,
-						product_code: products.code
+						product_code: products.code,
+						is_printed: work_order_planned_lots.is_printed
 					})
 					.from(work_order_planned_lots)
 					.leftJoin(products, eq(work_order_planned_lots.product_id, products.id))

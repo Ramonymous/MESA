@@ -3,6 +3,7 @@
 	import StatusBadge from '$lib/components/status-badge.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
+	import * as Dialog from '$lib/components/ui/dialog';
 	import {
 		ClipboardList,
 		PackageOpen,
@@ -16,10 +17,14 @@
 	} from '@lucide/svelte';
 	import { printPlannedLabels } from '$lib/utils/print';
 	import Button from '$lib/components/ui/button/button.svelte';
+	import { toast } from 'svelte-sonner';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 	const wo = $derived(data.wo);
+
+	let showPrintDialog = $state(false);
+	let printing = $state(false);
 
 	const totalRepairEvaluated = $derived(
 		data.outputs.reduce(
@@ -229,7 +234,7 @@
 						</Card.Title>
 						<Card.Description>Pre-generated output labels for this WELDING WO</Card.Description>
 					</div>
-					<Button variant="outline" size="sm" onclick={() => printPlannedLabels(wo.id)}>
+					<Button variant="outline" size="sm" onclick={() => (showPrintDialog = true)}>
 						<Printer class="mr-2 h-4 w-4" />
 						Print Labels
 					</Button>
@@ -242,6 +247,7 @@
 							<Table.Head>Lot Number</Table.Head>
 							<Table.Head>Product</Table.Head>
 							<Table.Head class="text-right">Qty</Table.Head>
+							<Table.Head>Status</Table.Head>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
@@ -250,6 +256,13 @@
 								<Table.Cell class="font-mono text-xs">{lot.lot_number}</Table.Cell>
 								<Table.Cell class="font-mono text-xs">{lot.product_code}</Table.Cell>
 								<Table.Cell class="text-right">{lot.quantity.toLocaleString()}</Table.Cell>
+								<Table.Cell>
+									{#if lot.is_printed}
+										<span class="text-xs font-medium text-green-600">Printed</span>
+									{:else}
+										<span class="text-xs text-muted-foreground">Pending</span>
+									{/if}
+								</Table.Cell>
 							</Table.Row>
 						{/each}
 					</Table.Body>
@@ -257,6 +270,37 @@
 			</Card.Content>
 		</Card.Root>
 	{/if}
+
+	<Dialog.Root bind:open={showPrintDialog}>
+		<Dialog.Content>
+			<Dialog.Header>
+				<Dialog.Title>Print Labels</Dialog.Title>
+				<Dialog.Description>
+					This will print all planned lot labels. Already printed labels will be printed again.
+				</Dialog.Description>
+			</Dialog.Header>
+			<Dialog.Footer>
+				<Button variant="outline" onclick={() => (showPrintDialog = false)}>Cancel</Button>
+				<Button
+					disabled={printing}
+					onclick={async () => {
+						showPrintDialog = false;
+						printing = true;
+						const result = await printPlannedLabels(wo.id);
+						if (result.success) {
+							toast.success('Labels printed successfully');
+							window.location.reload();
+						} else if (result.error) {
+							toast.error(result.error);
+						}
+						printing = false;
+					}}
+				>
+					{printing ? 'Printing...' : 'Print'}
+				</Button>
+			</Dialog.Footer>
+		</Dialog.Content>
+	</Dialog.Root>
 
 	<!-- Production Outputs -->
 	<Card.Root>

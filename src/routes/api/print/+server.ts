@@ -6,7 +6,8 @@ import {
 	work_order_planned_lots,
 	repairs,
 	work_order_outputs,
-	work_order_issues
+	work_order_issues,
+	bill_of_materials
 } from '$lib/server/db/schema';
 import { eq, inArray, sql, and, or } from 'drizzle-orm';
 import { generateLotLabel, generateMultipleLabels, generateWOLabel } from '$lib/server/print';
@@ -71,146 +72,30 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const action = formData.get('action') as string;
 
 	try {
-		if (action === 'printLot') {
-			const lotId = Number(formData.get('lot_id'));
-			if (!lotId) return new Response('Missing lot_id', { status: 400 });
+		if (action === 'previewPlannedLabels') {
+			const woId = Number(formData.get('wo_id'));
+			if (!woId) return Response.json({ error: 'Missing wo_id' }, { status: 400 });
 
-			const check = await canPrintLot(lotId);
-			if (!check.canPrint) return new Response(check.message, { status: 400 });
+			try {
+				const unprintedLots = await db
+					.select({ id: work_order_planned_lots.id })
+					.from(work_order_planned_lots)
+					.where(eq(work_order_planned_lots.work_order_id, woId));
 
-			const [lot] = await db
-				.select({
-					lot_number: product_lots.lot_number,
-					quantity: product_lots.quantity,
-					supplier: product_lots.supplier,
-					received_date: product_lots.received_date,
-					product_id: product_lots.product_id,
-					shift: work_order_outputs.shift
-				})
-				.from(product_lots)
-				.leftJoin(work_order_outputs, eq(work_order_outputs.id, product_lots.work_order_output_id))
-				.where(eq(product_lots.id, lotId))
-				.limit(1);
-
-			if (!lot) return new Response('Lot not found', { status: 404 });
-
-			const [product] = await db
-				.select({ code: products.code, category: products.category, meta_data: products.meta_data })
-				.from(products)
-				.where(eq(products.id, lot.product_id))
-				.limit(1);
-
-			const meta = product?.meta_data as Record<string, unknown> | null;
-			const specs =
-				[
-					meta?.spec || '',
-					meta?.thickness ? `${meta.thickness}mm` : '',
-					meta?.width ? `W${meta.width}` : '',
-					meta?.length ? `L${meta.length}` : ''
-				]
-					.filter(Boolean)
-					.join(' ') || '-';
-
-			const doc = await generateLotLabel({
-				lot_number: lot.lot_number,
-				product_code: product?.code || '',
-				category: product?.category || '',
-				quantity: lot.quantity,
-				supplier: lot.supplier || undefined,
-				received_date: lot.received_date || undefined,
-				specs,
-				shift: lot.shift || undefined
-			});
-
-			const pdf = doc.output('blob');
-			return new Response(pdf, {
-				headers: {
-					'Content-Type': 'application/pdf',
-					'Content-Disposition': `attachment; filename="${lot.lot_number}.pdf"`
-				}
-			});
-		}
-
-		if (action === 'printLots') {
-			const lotIds = (formData.get('lot_ids') as string).split(',').map(Number).filter(Boolean);
-			if (lotIds.length === 0) return new Response('Missing lot_ids', { status: 400 });
-
-			for (const lotId of lotIds) {
-				const check = await canPrintLot(lotId);
-				if (!check.canPrint) return new Response(check.message, { status: 400 });
+				return Response.json({
+					printableCount: unprintedLots.length,
+					message:
+						unprintedLots.length > 0
+							? `Ready to print ${unprintedLots.length} label(s).`
+							: 'No planned lots found.'
+				});
+			} catch (e) {
+				console.error('Preview error:', e);
+				return Response.json(
+					{ error: 'Database error', printableCount: 0, message: 'Error checking labels' },
+					{ status: 500 }
+				);
 			}
-
-			const lots = await db
-				.select({
-					id: product_lots.id,
-					lot_number: product_lots.lot_number,
-					quantity: product_lots.quantity,
-					supplier: product_lots.supplier,
-					received_date: product_lots.received_date,
-					product_id: product_lots.product_id,
-					shift: work_order_outputs.shift
-				})
-				.from(product_lots)
-				.leftJoin(work_order_outputs, eq(work_order_outputs.id, product_lots.work_order_output_id))
-				.where(inArray(product_lots.id, lotIds));
-
-			const labels = await Promise.all(
-				lots.map(async (lot) => {
-					const [product] = await db
-						.select({
-							code: products.code,
-							category: products.category,
-							meta_data: products.meta_data
-						})
-						.from(products)
-						.where(eq(products.id, lot.product_id));
-					const meta = product?.meta_data as Record<string, unknown> | null;
-					const specs =
-						[
-							meta?.spec || '',
-							meta?.thickness ? `${meta.thickness}mm` : '',
-							meta?.width ? `W${meta.width}` : '',
-							meta?.length ? `L${meta.length}` : ''
-						]
-							.filter(Boolean)
-							.join(' ') || '-';
-					return {
-						lot_number: lot.lot_number,
-						product_code: product?.code || '',
-						category: product?.category || '',
-						quantity: lot.quantity,
-						supplier: lot.supplier || undefined,
-						received_date: lot.received_date || undefined,
-						specs,
-						shift: lot.shift || undefined
-					};
-				})
-			);
-
-			const doc = await generateMultipleLabels(labels);
-			const pdf = doc.output('blob');
-			return new Response(pdf, {
-				headers: {
-					'Content-Type': 'application/pdf',
-					'Content-Disposition': 'attachment; filename="labels.pdf"'
-				}
-			});
-		}
-
-		if (action === 'printWO') {
-			const woNumber = formData.get('wo_number') as string;
-			const woType = formData.get('wo_type') as string;
-			const quantity = Number(formData.get('quantity'));
-			if (!woNumber) return new Response('Missing wo_number', { status: 400 });
-
-			const doc = await generateWOLabel(woNumber, woType, quantity);
-			const pdf = doc.output('blob');
-			return new Response(pdf, {
-				headers: {
-					'Content-Type': 'application/pdf',
-					'Content-Disposition': `attachment; filename="${woNumber}.pdf"`
-				}
-			});
 		}
 
 		if (action === 'printPlannedLabels') {
@@ -227,6 +112,29 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				.from(work_order_planned_lots)
 				.where(eq(work_order_planned_lots.work_order_id, woId));
 
+			if (plannedLots.length === 0) {
+				return new Response('No planned lots found', { status: 400 });
+			}
+		}
+
+		if (action === 'printPlannedLabels') {
+			const woId = Number(formData.get('wo_id'));
+			if (!woId) return new Response('Missing wo_id', { status: 400 });
+
+			const plannedLots = await db
+				.select({
+					id: work_order_planned_lots.id,
+					lot_number: work_order_planned_lots.lot_number,
+					quantity: work_order_planned_lots.quantity,
+					product_id: work_order_planned_lots.product_id
+				})
+				.from(work_order_planned_lots)
+				.where(eq(work_order_planned_lots.work_order_id, woId));
+
+			if (plannedLots.length === 0) {
+				return new Response('No planned lots found', { status: 400 });
+			}
+
 			const labels = await Promise.all(
 				plannedLots.map(async (lot) => {
 					const [product] = await db
@@ -241,6 +149,17 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 					};
 				})
 			);
+
+			const today = new Date().toISOString().slice(0, 10);
+			await db
+				.update(work_order_planned_lots)
+				.set({ is_printed: true, printed_at: today })
+				.where(
+					inArray(
+						work_order_planned_lots.id,
+						plannedLots.map((l) => l.id)
+					)
+				);
 
 			const doc = await generateMultipleLabels(labels);
 			const pdf = doc.output('blob');

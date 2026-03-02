@@ -115,7 +115,10 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		.innerJoin(products, eq(product_lots.product_id, products.id))
 		.where(eq(work_order_issues.work_order_id, woId));
 
-	return { wo, availableLots, draftIssues, requiredProductIds };
+	const stdPartIssues = draftIssues.filter((i) => i.product_category === 'STANDARD_PARTS');
+	const hasStdConfirmed = stdPartIssues.some((i) => i.status === 'CONFIRMED');
+
+	return { wo, availableLots, draftIssues, requiredProductIds, hasStdConfirmed };
 };
 
 export const actions: Actions = {

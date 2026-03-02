@@ -16,8 +16,9 @@
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 	const wo = $derived(data.wo);
 	const hasDraft = $derived(data.draftIssues.some((i) => i.status === 'DRAFT'));
-	const hasConfirmed = $derived(data.draftIssues.some((i) => i.status === 'CONFIRMED'));
-	const canEdit = $derived(wo.status === 'DRAFT' || (wo.status === 'IN_PROGRESS' && !hasConfirmed));
+	const canEdit = $derived(
+		wo.status === 'DRAFT' || (wo.status === 'IN_PROGRESS' && !data.hasStdConfirmed)
+	);
 
 	let selectedLotId = $state('');
 	let scanning = $state(false);

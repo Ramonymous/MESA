@@ -64,6 +64,7 @@ export const actions: Actions = {
 		const prefix = `WO-${yy}${mm}${dd}-`;
 
 		const created_at = today.toISOString().slice(0, 10);
+		let lastWoId: number | null = null;
 
 		for (const item of items) {
 			const existing = await db
@@ -89,6 +90,8 @@ export const actions: Actions = {
 					created_at
 				})
 				.returning({ id: work_orders.id });
+
+			lastWoId = newWo.id;
 
 			const [product] = await db
 				.select({ meta_data: products.meta_data, code: products.code, id: products.id })
@@ -118,6 +121,6 @@ export const actions: Actions = {
 			}
 		}
 
-		redirect(303, '/planner/work-orders');
+		redirect(303, `/planner/work-orders/${lastWoId}`);
 	}
 };

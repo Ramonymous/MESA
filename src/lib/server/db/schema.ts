@@ -1,4 +1,14 @@
-import { pgTable, serial, integer, text, jsonb, date, pgEnum, index } from 'drizzle-orm/pg-core';
+import {
+	pgTable,
+	serial,
+	integer,
+	text,
+	jsonb,
+	date,
+	pgEnum,
+	index,
+	boolean
+} from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 // Enums
@@ -106,8 +116,11 @@ export const work_order_planned_lots = pgTable('work_order_planned_lots', {
 	id: serial('id').primaryKey(),
 	work_order_id: integer('work_order_id').references(() => work_orders.id),
 	product_id: integer('product_id').references(() => products.id),
-	lot_number: text('lot_number').notNull(), // pre-generated saat WO Welding dibuat
-	quantity: integer('quantity').notNull() // sesuai standard_packing
+	lot_number: text('lot_number').notNull(),
+	quantity: integer('quantity').notNull(),
+	is_printed: boolean('is_printed').notNull().default(false),
+	printed_at: date('printed_at'),
+	printed_by: integer('printed_by').references(() => users.id)
 });
 
 // work_order_outputs harus di atas product_lots karena product_lots references ke sini
