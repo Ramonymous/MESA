@@ -98,7 +98,11 @@ export const actions: Actions = {
 		const woId = Number(params.woId);
 
 		const draftIssues = await db
-			.select({ id: work_order_issues.id, product_lot_id: work_order_issues.product_lot_id })
+			.select({
+				id: work_order_issues.id,
+				product_lot_id: work_order_issues.product_lot_id,
+				quantity: work_order_issues.quantity
+			})
 			.from(work_order_issues)
 			.where(and(eq(work_order_issues.work_order_id, woId), eq(work_order_issues.status, 'DRAFT')));
 
@@ -114,18 +118,34 @@ export const actions: Actions = {
 					and(eq(work_order_issues.work_order_id, woId), eq(work_order_issues.status, 'DRAFT'))
 				);
 
-			// Mark inventory as ISSUED
+			// Update inventory: partial reduce or full ISSUED
 			for (const issue of draftIssues) {
 				if (issue.product_lot_id) {
-					await tx
-						.update(inventories)
-						.set({ status: 'ISSUED' })
+					const [inv] = await tx
+						.select({ id: inventories.id, quantity: inventories.quantity })
+						.from(inventories)
 						.where(
 							and(
 								eq(inventories.product_lot_id, issue.product_lot_id),
-								eq(inventories.store, 'LINE_STORE')
+								eq(inventories.store, 'LINE_STORE'),
+								eq(inventories.status, 'ACTIVE')
 							)
-						);
+						)
+						.limit(1);
+
+					if (!inv) continue;
+
+					if (issue.quantity >= inv.quantity) {
+						await tx
+							.update(inventories)
+							.set({ status: 'ISSUED' })
+							.where(eq(inventories.id, inv.id));
+					} else {
+						await tx
+							.update(inventories)
+							.set({ quantity: inv.quantity - issue.quantity })
+							.where(eq(inventories.id, inv.id));
+					}
 				}
 			}
 

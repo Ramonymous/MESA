@@ -8,7 +8,8 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { Combobox } from '$lib/components/ui/combobox';
-	import { CheckCircle, Trash2, PackageOpen, ClipboardCheck } from '@lucide/svelte';
+	import ScannerInput from '$lib/components/scanner-input.svelte';
+	import { CheckCircle, Trash2, PackageOpen, ClipboardCheck, ScanBarcode } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import type { PageData, ActionData } from './$types';
 
@@ -36,13 +37,14 @@
 		const weightPerSheet = Number(lot.weight_per_sheet.weight_per_sheet) || 0;
 		const qtyPerSheet = Number(lot.weight_per_sheet.qty_per_sheet) || 0;
 		if (weightPerSheet > 0 && qtyPerSheet > 0) {
-			const pcs = Math.floor((qty / weightPerSheet) * qtyPerSheet);
+			const pcs = Math.floor(qty / weightPerSheet);
 			return `${qty} kg (${pcs} pcs)`;
 		}
 		return `${qty} kg`;
 	}
 
 	let selectedLotId = $state('');
+	let scanning = $state(false);
 	let selectedLot = $derived(data.availableLots.find((l) => String(l.id) === selectedLotId));
 
 	const lotOptions = $derived(
@@ -109,13 +111,23 @@
 		<!-- Available Lots -->
 		<Card.Root>
 			<Card.Header>
-				<Card.Title class="flex items-center gap-2">
-					<PackageOpen class="h-4 w-4" />
-					Available Lots
-				</Card.Title>
-				<Card.Description>
-					{canEdit ? 'Select lots to issue' : 'View available lots'}
-				</Card.Description>
+				<div class="flex items-center justify-between">
+					<div>
+						<Card.Title class="flex items-center gap-2">
+							<PackageOpen class="h-4 w-4" />
+							Available Lots
+						</Card.Title>
+						<Card.Description>
+							{canEdit ? 'Select lots to issue' : 'View available lots'}
+						</Card.Description>
+					</div>
+					{#if canEdit}
+						<Button variant="outline" size="sm" onclick={() => (scanning = !scanning)}>
+							<ScanBarcode class="mr-1.5 h-4 w-4" />
+							{scanning ? 'Hide' : 'Scan'}
+						</Button>
+					{/if}
+				</div>
 			</Card.Header>
 			<Card.Content>
 				{#if data.requiredProductIds.length > 0}
@@ -139,19 +151,28 @@
 						}}
 						class="space-y-3"
 					>
-						<div class="space-y-1.5">
-							<Label>Select Lot</Label>
-							<Combobox
-								options={lotOptions}
-								bind:value={selectedLotId}
-								name="product_lot_id"
-								placeholder="Select lot..."
-								searchPlaceholder="Search lots..."
+						{#if scanning}
+							<ScannerInput
+								lots={data.availableLots}
+								onMatch={(id) => (selectedLotId = id)}
+								onClose={() => (scanning = false)}
 							/>
-						</div>
+							<input type="hidden" name="product_lot_id" value={selectedLotId} />
+						{:else}
+							<div class="space-y-1.5">
+								<Label>Select Lot</Label>
+								<Combobox
+									options={lotOptions}
+									bind:value={selectedLotId}
+									name="product_lot_id"
+									placeholder="Select lot..."
+									searchPlaceholder="Search lots..."
+								/>
+							</div>
+						{/if}
 						<div class="space-y-1.5">
 							<Label for="qty-input"
-								>Quantity {isCOIL(selectedLot?.product_category) ? '(pcs)' : ''}</Label
+								>Quantity</Label
 							>
 							<Input
 								id="qty-input"

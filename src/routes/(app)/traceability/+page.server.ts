@@ -405,7 +405,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				.from(products)
 				.where(eq(products.id, lot.product_id));
 
-			if (prod?.category !== 'FINISH_GOODS') {
+			if (prod?.category !== 'FINISH_GOODS' && prod?.category !== 'SINGLE_PARTS') {
 				error = `Only finished goods can be traced. "${lotNumber}" is ${prod?.category?.replace(/_/g, ' ') ?? 'unknown'}.`;
 			} else {
 				results.push({

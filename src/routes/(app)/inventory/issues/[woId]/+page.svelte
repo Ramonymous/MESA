@@ -8,7 +8,8 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { Combobox } from '$lib/components/ui/combobox';
-	import { PackageOpen, ClipboardCheck, CheckCircle, Trash2 } from '@lucide/svelte';
+	import ScannerInput from '$lib/components/scanner-input.svelte';
+	import { PackageOpen, ClipboardCheck, CheckCircle, Trash2, ScanBarcode } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import type { PageData, ActionData } from './$types';
 
@@ -24,6 +25,7 @@
 	);
 
 	let selectedLotId = $state('');
+	let scanning = $state(false);
 </script>
 
 <svelte:head>
@@ -66,10 +68,16 @@
 		<!-- LINE Store Lots -->
 		<Card.Root>
 			<Card.Header>
-				<Card.Title class="flex items-center gap-2">
-					<PackageOpen class="h-4 w-4" />
-					LINE Store (ACTIVE)
-				</Card.Title>
+				<div class="flex items-center justify-between">
+					<Card.Title class="flex items-center gap-2">
+						<PackageOpen class="h-4 w-4" />
+						LINE Store (ACTIVE)
+					</Card.Title>
+					<Button variant="outline" size="sm" onclick={() => (scanning = !scanning)}>
+						<ScanBarcode class="mr-1.5 h-4 w-4" />
+						{scanning ? 'Hide' : 'Scan'}
+					</Button>
+				</div>
 			</Card.Header>
 			<Card.Content>
 				<form
@@ -85,16 +93,25 @@
 					}}
 					class="space-y-3"
 				>
-					<div class="space-y-1.5">
-						<Label>Lot</Label>
-						<Combobox
-							options={lotOptions}
-							bind:value={selectedLotId}
-							name="product_lot_id"
-							placeholder="Select lot..."
-							searchPlaceholder="Search lots..."
+					{#if scanning}
+						<ScannerInput
+							lots={data.lineStoreLots.map((l) => ({ id: l.product_lot_id, lot_number: l.lot_number }))}
+							onMatch={(id) => (selectedLotId = id)}
+							onClose={() => (scanning = false)}
 						/>
-					</div>
+						<input type="hidden" name="product_lot_id" value={selectedLotId} />
+					{:else}
+						<div class="space-y-1.5">
+							<Label>Lot</Label>
+							<Combobox
+								options={lotOptions}
+								bind:value={selectedLotId}
+								name="product_lot_id"
+								placeholder="Select lot..."
+								searchPlaceholder="Search lots..."
+							/>
+						</div>
+					{/if}
 					<div class="space-y-1.5">
 						<Label for="qty-input">Qty</Label>
 						<Input id="qty-input" name="quantity" type="number" min="1" required value="1" />

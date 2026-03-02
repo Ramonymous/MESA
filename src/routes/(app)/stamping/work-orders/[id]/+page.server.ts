@@ -145,7 +145,7 @@ export const actions: Actions = {
 
 					if (qtyOk + qtyRepair + qtyNg === 0) continue;
 
-					const lotPrefix = `LOT-PROD-${yy}${mm}${dd}-`;
+					const lotPrefix = `LOT-STP-${yy}${mm}${dd}-`;
 					const existing = await tx
 						.select({ lot_number: product_lots.lot_number })
 						.from(product_lots)
@@ -218,7 +218,7 @@ export const actions: Actions = {
 					return fail(400, { error: 'At least one quantity is required' });
 				}
 
-				const lotPrefix = `LOT-${yy}${mm}${dd}-`;
+				const lotPrefix = `LOT-STP-${yy}${mm}${dd}-`;
 				const existing = await tx
 					.select({ lot_number: product_lots.lot_number })
 					.from(product_lots)

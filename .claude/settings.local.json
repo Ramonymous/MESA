@@ -16,7 +16,9 @@
       "Bash(sed:*)",
       "WebFetch(domain:aceternity.sveltekit.io)",
       "Bash(cd /d/DEVELOPMENT/APPS/mesa && bun run check 2>&1)",
-      "Bash(cat:*)"
+      "Bash(cat:*)",
+      "Bash(cd D:/DEVELOPMENT/APPS/mesa && bun add html5-qrcode 2>&1)",
+      "Bash(find D:\\\\DEVELOPMENT\\\\APPS\\\\mesa\\\\src\\\\routes\\\\\\(app\\)\\\\stamping:*)"
     ]
   }
 }

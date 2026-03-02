@@ -4,8 +4,9 @@
 	import * as Card from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
 	import * as Dialog from '$lib/components/ui/dialog';
+	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
-	import { Warehouse, Search } from '@lucide/svelte';
+	import { Warehouse, Search, Package, Layers } from '@lucide/svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -33,13 +34,13 @@
 
 <PageHeader breadcrumbs={[{ label: 'Inventory' }, { label: 'LINE Store' }]} />
 
-<div class="flex flex-1 flex-col gap-4 p-4">
-	<!-- Stat Cards -->
+<div class="flex flex-1 flex-col gap-6 p-4">
+	<!-- Stats -->
 	<div class="grid grid-cols-3 gap-4">
 		<Card.Root>
 			<Card.Content class="flex items-center gap-4 p-4">
 				<div class="rounded-lg bg-primary/10 p-2.5">
-					<Warehouse class="h-5 w-5 text-primary" />
+					<Package class="h-5 w-5 text-primary" />
 				</div>
 				<div>
 					<p class="text-2xl font-bold">{totalProducts}</p>
@@ -61,24 +62,30 @@
 		<Card.Root>
 			<Card.Content class="flex items-center gap-4 p-4">
 				<div class="rounded-lg bg-green-500/10 p-2.5">
-					<Warehouse class="h-5 w-5 text-green-600" />
+					<Layers class="h-5 w-5 text-green-600" />
 				</div>
 				<div>
 					<p class="text-2xl font-bold">{totalLots}</p>
-					<p class="text-xs text-muted-foreground">Total Lots</p>
+					<p class="text-xs text-muted-foreground">Active Lots</p>
 				</div>
 			</Card.Content>
 		</Card.Root>
 	</div>
 
-	<!-- Search -->
-	<div class="relative">
-		<Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-		<Input placeholder="Search product code..." class="pl-9" bind:value={searchQuery} />
-	</div>
-
 	<!-- Stock Table -->
 	<Card.Root>
+		<Card.Header>
+			<div class="flex items-center justify-between">
+				<Card.Title class="flex items-center gap-2">
+					<Warehouse class="h-4 w-4" />
+					LINE Store Stock ({totalLots})
+				</Card.Title>
+				<div class="relative">
+					<Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+					<Input placeholder="Search products..." class="h-8 w-48 pl-9 text-sm" bind:value={searchQuery} />
+				</div>
+			</div>
+		</Card.Header>
 		<Card.Content class="p-0">
 			<Table.Root>
 				<Table.Header>
@@ -86,7 +93,7 @@
 						<Table.Head>Code</Table.Head>
 						<Table.Head>Category</Table.Head>
 						<Table.Head class="text-right">Available Qty</Table.Head>
-						<Table.Head class="text-center">Total Lots</Table.Head>
+						<Table.Head class="text-center">Lots</Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
@@ -94,9 +101,7 @@
 						<Table.Row>
 							<Table.Cell class="font-mono font-medium">{item.product_code}</Table.Cell>
 							<Table.Cell><StatusBadge status={item.product_category} /></Table.Cell>
-							<Table.Cell class="text-right font-medium"
-								>{item.total_quantity.toLocaleString()}</Table.Cell
-							>
+							<Table.Cell class="text-right font-medium">{item.total_quantity.toLocaleString()}</Table.Cell>
 							<Table.Cell class="text-center">
 								<button
 									class="text-sm text-blue-600 hover:underline"
@@ -129,7 +134,7 @@
 	>
 		<Dialog.Content class="max-w-2xl">
 			<Dialog.Header>
-				<Dialog.Title>Lots for {item.product_code}</Dialog.Title>
+				<Dialog.Title class="font-mono">Lots for {item.product_code}</Dialog.Title>
 				<Dialog.Description>
 					Total: {item.total_quantity.toLocaleString()}
 				</Dialog.Description>
@@ -149,10 +154,8 @@
 							<Table.Row>
 								<Table.Cell class="font-mono text-xs">{lot.lot_number}</Table.Cell>
 								<Table.Cell><StatusBadge status={lot.product_category} /></Table.Cell>
-								<Table.Cell class="text-right font-medium"
-									>{lot.quantity.toLocaleString()}</Table.Cell
-								>
-								<Table.Cell class="text-muted-foreground">{lot.confirmed_at ?? '—'}</Table.Cell>
+								<Table.Cell class="text-right font-medium">{lot.quantity.toLocaleString()}</Table.Cell>
+								<Table.Cell class="text-xs text-muted-foreground">{lot.confirmed_at ?? '—'}</Table.Cell>
 							</Table.Row>
 						{:else}
 							<Table.Row>
@@ -165,7 +168,7 @@
 				</Table.Root>
 			</div>
 			<Dialog.Footer>
-				<button class="btn" onclick={() => (openDialog = null)}>Close</button>
+				<Button variant="outline" onclick={() => (openDialog = null)}>Close</Button>
 			</Dialog.Footer>
 		</Dialog.Content>
 	</Dialog.Root>

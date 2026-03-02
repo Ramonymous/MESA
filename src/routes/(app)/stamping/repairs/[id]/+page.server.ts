@@ -90,29 +90,38 @@ export const actions: Actions = {
 				.where(eq(repairs.id, id));
 
 			if (quantity_ok > 0 && output?.product_id) {
-				const today = new Date();
-				const yy = String(today.getFullYear()).slice(2);
-				const mm = String(today.getMonth() + 1).padStart(2, '0');
-				const dd = String(today.getDate()).padStart(2, '0');
-				const { like, desc: descOrd } = await import('drizzle-orm');
-				const lotPrefix = `RPR-${yy}${mm}${dd}-`;
-				const existing = await tx
-					.select({ lot_number: product_lots.lot_number })
+				// Find existing lot for this output (created during stamping achievement)
+				const [existingLot] = await tx
+					.select({ id: product_lots.id, quantity: product_lots.quantity })
 					.from(product_lots)
-					.where(like(product_lots.lot_number, `${lotPrefix}%`))
-					.orderBy(descOrd(product_lots.lot_number));
-				const seq = existing.length > 0 ? Number(existing[0].lot_number.split('-').pop()) + 1 : 1;
-				const lot_number = `${lotPrefix}${String(seq).padStart(3, '0')}`;
+					.where(eq(product_lots.work_order_output_id, repair.work_order_output_id!))
+					.limit(1);
 
-				await tx.insert(product_lots).values({
-					product_id: output.product_id,
-					lot_number,
-					quantity: quantity_ok,
-					source: 'PRODUCED',
-					received_date: dateStr,
-					work_order_output_id: repair.work_order_output_id ?? undefined,
-					is_active: 1
-				});
+				if (existingLot) {
+					// Update existing lot quantity (e.g. 500 + 90 = 590)
+					const { sql } = await import('drizzle-orm');
+					await tx
+						.update(product_lots)
+						.set({ quantity: sql`${product_lots.quantity} + ${quantity_ok}` })
+						.where(eq(product_lots.id, existingLot.id));
+				} else {
+					// Edge case: no lot exists (original ok was 0), get lot_number from output
+					const [wo_output] = await tx
+						.select({ lot_number: work_order_outputs.lot_number })
+						.from(work_order_outputs)
+						.where(eq(work_order_outputs.id, repair.work_order_output_id!))
+						.limit(1);
+
+					await tx.insert(product_lots).values({
+						product_id: output.product_id,
+						lot_number: wo_output.lot_number,
+						quantity: quantity_ok,
+						source: 'PRODUCED',
+						received_date: dateStr,
+						work_order_output_id: repair.work_order_output_id ?? undefined,
+						is_active: 1
+					});
+				}
 			}
 		});
 

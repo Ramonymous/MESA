@@ -1,6 +1,6 @@
 import { db } from '$lib/server/db/index';
 import { work_orders, products, product_groups } from '$lib/server/db/schema';
-import { eq, like, desc, inArray } from 'drizzle-orm';
+import { eq, like, desc, inArray, and, or, isNull, sql } from 'drizzle-orm';
 import { fail, redirect } from '@sveltejs/kit';
 import { requireRole } from '$lib/server/auth';
 import type { Actions, PageServerLoad } from './$types';
@@ -17,7 +17,15 @@ export const load: PageServerLoad = async ({ locals }) => {
 			group_id: products.group_id
 		})
 		.from(products)
-		.where(inArray(products.category, ['FINISH_GOODS', 'SINGLE_PARTS']))
+		.where(
+			and(
+				inArray(products.category, ['FINISH_GOODS', 'SINGLE_PARTS']),
+				or(
+					isNull(products.meta_data),
+					sql`COALESCE((${products.meta_data}->>'is_assembly')::boolean, false) = false`
+				)
+			)
+		)
 		.orderBy(products.code);
 
 	const productGroups = await db

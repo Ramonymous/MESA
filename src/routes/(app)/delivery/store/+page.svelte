@@ -2,17 +2,21 @@
 	import { enhance } from '$app/forms';
 	import PageHeader from '$lib/components/page-header.svelte';
 	import StatusBadge from '$lib/components/status-badge.svelte';
+	import ScannerLot from '$lib/components/scanner-lot.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
-	import { ScanBarcode, Warehouse, CheckCircle, Clock, Search } from '@lucide/svelte';
+	import { Label } from '$lib/components/ui/label';
+	import { ScanBarcode, Warehouse, CheckCircle, Clock, Search, Package } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import type { PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: any } = $props();
 
+	let lotInput = $state('');
+	let scanning = $state(false);
 	let searchQuery = $state('');
 	let openDialog: number | null = $state(null);
 
@@ -38,6 +42,7 @@
 	$effect(() => {
 		if (form?.success) {
 			toast.success('Lot scanned successfully');
+			lotInput = '';
 		}
 	});
 
@@ -54,32 +59,7 @@
 <PageHeader breadcrumbs={[{ label: 'Delivery' }, { label: 'PC Store' }]} />
 
 <div class="flex flex-1 flex-col gap-6 p-4">
-	<!-- Scan Form -->
-	<Card.Root>
-		<Card.Header>
-			<Card.Title class="flex items-center gap-2">
-				<ScanBarcode class="h-5 w-5" />
-				Scan to PC Store
-			</Card.Title>
-			<Card.Description>Only FINISH_GOODS can be received to PC Store</Card.Description>
-		</Card.Header>
-		<Card.Content>
-			<form method="POST" action="?/scan" use:enhance class="flex gap-2">
-				<Input
-					type="text"
-					name="lot_number"
-					placeholder="Enter lot number"
-					class="max-w-md font-mono"
-				/>
-				<Button type="submit">Scan</Button>
-			</form>
-			{#if form?.error}
-				<p class="mt-2 text-sm text-destructive">{form.error}</p>
-			{/if}
-		</Card.Content>
-	</Card.Root>
-
-	<!-- Stat Cards -->
+	<!-- Stats -->
 	<div class="grid grid-cols-3 gap-4">
 		<Card.Root>
 			<Card.Content class="flex items-center gap-4 p-4">
@@ -95,7 +75,7 @@
 		<Card.Root>
 			<Card.Content class="flex items-center gap-4 p-4">
 				<div class="rounded-lg bg-primary/10 p-2.5">
-					<Warehouse class="h-5 w-5 text-primary" />
+					<Package class="h-5 w-5 text-primary" />
 				</div>
 				<div>
 					<p class="text-2xl font-bold">{totalActive}</p>
@@ -116,6 +96,60 @@
 		</Card.Root>
 	</div>
 
+	<!-- Scan Form -->
+	<Card.Root>
+		<Card.Header>
+			<div class="flex items-center justify-between">
+				<div>
+					<Card.Title class="flex items-center gap-2">
+						<ScanBarcode class="h-5 w-5" />
+						Scan to PC Store
+					</Card.Title>
+					<Card.Description>Only FINISH_GOODS can be received to PC Store</Card.Description>
+				</div>
+				<Button variant="outline" size="sm" onclick={() => (scanning = !scanning)}>
+					<ScanBarcode class="mr-1.5 h-4 w-4" />
+					{scanning ? 'Hide' : 'Scan QR'}
+				</Button>
+			</div>
+		</Card.Header>
+		<Card.Content>
+			{#if form?.error}
+				<div class="mb-3 rounded-md border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+					{form.error}
+				</div>
+			{/if}
+			{#if form?.success}
+				<div class="mb-3 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
+					Lot scanned successfully
+				</div>
+			{/if}
+
+			{#if scanning}
+				<ScannerLot
+					onScan={(lotNumber) => (lotInput = lotNumber)}
+					onClose={() => (scanning = false)}
+				/>
+			{/if}
+
+			<form method="POST" action="?/scan" use:enhance class="mt-3 flex items-end gap-2">
+				<div class="flex-1 space-y-1.5">
+					<Label for="lot-input">Lot Number</Label>
+					<Input
+						id="lot-input"
+						type="text"
+						name="lot_number"
+						placeholder="Enter lot number..."
+						class="font-mono"
+						bind:value={lotInput}
+						autofocus
+					/>
+				</div>
+				<Button type="submit">Scan</Button>
+			</form>
+		</Card.Content>
+	</Card.Root>
+
 	<!-- Pending Receipt -->
 	{#each data.stock as item}
 		{@const pendingLots = getPendingLots(item.product_id)}
@@ -132,7 +166,7 @@
 						<Table.Header>
 							<Table.Row>
 								<Table.Head>Lot Number</Table.Head>
-								<Table.Head>Qty</Table.Head>
+								<Table.Head class="text-right">Qty</Table.Head>
 								<Table.Head>Scanned</Table.Head>
 								<Table.Head class="text-right">Action</Table.Head>
 							</Table.Row>
@@ -141,8 +175,8 @@
 							{#each pendingLots as lot}
 								<Table.Row>
 									<Table.Cell class="font-mono text-xs">{lot.lot_number}</Table.Cell>
-									<Table.Cell>{lot.quantity}</Table.Cell>
-									<Table.Cell class="text-muted-foreground">{lot.scanned_at}</Table.Cell>
+									<Table.Cell class="text-right font-medium">{lot.quantity}</Table.Cell>
+									<Table.Cell class="text-xs text-muted-foreground">{lot.scanned_at}</Table.Cell>
 									<Table.Cell class="text-right">
 										<form
 											method="POST"
@@ -175,15 +209,20 @@
 
 	<!-- PC Store Stock -->
 	<Card.Root>
-		<Card.Header class="flex flex-row items-center justify-between">
-			<Card.Title>PC Store Stock ({totalActive})</Card.Title>
-			<div class="relative">
-				<Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-				<Input
-					placeholder="Search products..."
-					class="h-8 w-48 pl-9 text-sm"
-					bind:value={searchQuery}
-				/>
+		<Card.Header>
+			<div class="flex items-center justify-between">
+				<Card.Title class="flex items-center gap-2">
+					<Warehouse class="h-4 w-4" />
+					PC Store Stock ({totalActive})
+				</Card.Title>
+				<div class="relative">
+					<Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+					<Input
+						placeholder="Search products..."
+						class="h-8 w-48 pl-9 text-sm"
+						bind:value={searchQuery}
+					/>
+				</div>
 			</div>
 		</Card.Header>
 		<Card.Content class="p-0">
@@ -209,8 +248,8 @@
 							<Table.Cell class="font-mono font-medium">{item.product_code}</Table.Cell>
 							<Table.Cell><StatusBadge status={item.product_category} /></Table.Cell>
 							<Table.Cell class="text-right">
-								<div class="flex items-center gap-2">
-									<span>{item.total_quantity}</span>
+								<div class="flex items-center justify-end gap-2">
+									<span class="font-medium">{item.total_quantity}</span>
 									{#if hasBelowStandard}
 										<span
 											class="inline-flex items-center rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
@@ -253,7 +292,7 @@
 	>
 		<Dialog.Content class="max-w-2xl">
 			<Dialog.Header>
-				<Dialog.Title>Lots for {item.product_code}</Dialog.Title>
+				<Dialog.Title class="font-mono">Lots for {item.product_code}</Dialog.Title>
 				<Dialog.Description>
 					Total: {item.total_quantity.toLocaleString()}
 				</Dialog.Description>
@@ -276,17 +315,11 @@
 							<Table.Row class={isBelowStandard ? 'bg-amber-50/50' : ''}>
 								<Table.Cell class="font-mono text-xs">{lot.lot_number}</Table.Cell>
 								<Table.Cell>
-									<StatusBadge
-										status={lot.status === 'PENDING'
-											? 'PENDING'
-											: lot.status === 'ACTIVE'
-												? 'ACTIVE'
-												: 'ACTIVE'}
-									/>
+									<StatusBadge status={lot.status} />
 								</Table.Cell>
-								<Table.Cell class="text-right font-medium">
+								<Table.Cell class="text-right">
 									<div class="flex items-center justify-end gap-2">
-										<span>{lot.quantity}</span>
+										<span class="font-medium">{lot.quantity}</span>
 										{#if isBelowStandard}
 											<span
 												class="inline-flex items-center rounded-md bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800"
@@ -296,7 +329,7 @@
 										{/if}
 									</div>
 								</Table.Cell>
-								<Table.Cell class="text-muted-foreground">{lot.confirmed_at ?? '—'}</Table.Cell>
+								<Table.Cell class="text-xs text-muted-foreground">{lot.confirmed_at ?? '—'}</Table.Cell>
 							</Table.Row>
 						{:else}
 							<Table.Row>

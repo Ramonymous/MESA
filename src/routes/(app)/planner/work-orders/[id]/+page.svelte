@@ -11,8 +11,11 @@
 		CheckCircle,
 		AlertTriangle,
 		XCircle,
-		Activity
+		Activity,
+		Printer
 	} from '@lucide/svelte';
+	import { printPlannedLabels } from '$lib/utils/print';
+	import Button from '$lib/components/ui/button/button.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -218,11 +221,19 @@
 	{#if data.plannedLots.length > 0}
 		<Card.Root>
 			<Card.Header>
-				<Card.Title class="flex items-center gap-2">
-					<ListOrdered class="h-4 w-4" />
-					Planned Lots
-				</Card.Title>
-				<Card.Description>Pre-generated output labels for this WELDING WO</Card.Description>
+				<div class="flex items-center justify-between">
+					<div>
+						<Card.Title class="flex items-center gap-2">
+							<ListOrdered class="h-4 w-4" />
+							Planned Lots
+						</Card.Title>
+						<Card.Description>Pre-generated output labels for this WELDING WO</Card.Description>
+					</div>
+					<Button variant="outline" size="sm" onclick={() => printPlannedLabels(wo.id)}>
+						<Printer class="mr-2 h-4 w-4" />
+						Print Labels
+					</Button>
+				</div>
 			</Card.Header>
 			<Card.Content class="p-0">
 				<Table.Root>
