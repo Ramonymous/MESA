@@ -81,6 +81,8 @@
 		"html5-qrcode": "^2.3.8",
 		"jspdf": "^4.2.0",
 		"postgres": "^3.4.8",
-		"qrcode": "^1.5.4"
+		"qrcode": "^1.5.4",
+		"simplex-noise": "^4.0.3",
+		"svelte-motion": "^0.12.2"
 	}
 }

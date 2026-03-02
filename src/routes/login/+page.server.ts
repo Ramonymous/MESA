@@ -26,6 +26,6 @@ export const actions: Actions = {
 
 		const sessionId = await createSession(user.id);
 		setSessionCookie(cookies, sessionId);
-		redirect(303, '/');
+		redirect(303, '/intro');
 	}
 };
