@@ -37,39 +37,39 @@
 
 <PageHeader breadcrumbs={[{ label: 'Stamping' }, { label: 'Repairs' }]} />
 
-<div class="flex flex-1 flex-col gap-4 p-4">
+<div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
 	<!-- Stat Cards -->
-	<div class="grid grid-cols-3 gap-4">
+	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 		<Card.Root>
-			<Card.Content class="flex items-center gap-4 p-4">
-				<div class="rounded-lg bg-amber-500/10 p-2.5">
+			<Card.Content class="flex items-center gap-4 p-6">
+				<div class="rounded-lg bg-amber-50 p-3 dark:bg-amber-950">
 					<Clock class="h-5 w-5 text-amber-600" />
 				</div>
 				<div>
-					<p class="text-2xl font-bold">{pendingCount}</p>
-					<p class="text-xs text-muted-foreground">Pending</p>
+					<p class="text-2xl font-bold tracking-tight">{pendingCount}</p>
+					<p class="text-sm text-muted-foreground">Pending</p>
 				</div>
 			</Card.Content>
 		</Card.Root>
 		<Card.Root>
-			<Card.Content class="flex items-center gap-4 p-4">
-				<div class="rounded-lg bg-blue-500/10 p-2.5">
+			<Card.Content class="flex items-center gap-4 p-6">
+				<div class="rounded-lg bg-blue-50 p-3 dark:bg-blue-950">
 					<Wrench class="h-5 w-5 text-blue-600" />
 				</div>
 				<div>
-					<p class="text-2xl font-bold">{inRepairCount}</p>
-					<p class="text-xs text-muted-foreground">In Repair</p>
+					<p class="text-2xl font-bold tracking-tight">{inRepairCount}</p>
+					<p class="text-sm text-muted-foreground">In Repair</p>
 				</div>
 			</Card.Content>
 		</Card.Root>
 		<Card.Root>
-			<Card.Content class="flex items-center gap-4 p-4">
-				<div class="rounded-lg bg-green-500/10 p-2.5">
+			<Card.Content class="flex items-center gap-4 p-6">
+				<div class="rounded-lg bg-green-50 p-3 dark:bg-green-950">
 					<CheckCircle class="h-5 w-5 text-green-600" />
 				</div>
 				<div>
-					<p class="text-2xl font-bold">{completedCount}</p>
-					<p class="text-xs text-muted-foreground">Completed</p>
+					<p class="text-2xl font-bold tracking-tight">{completedCount}</p>
+					<p class="text-sm text-muted-foreground">Completed</p>
 				</div>
 			</Card.Content>
 		</Card.Root>

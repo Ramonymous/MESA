@@ -1,292 +1,177 @@
-# AGENTS.md - Development Guidelines for AI Agents
-
-This file provides guidance for AI agents working on this codebase.
+# AGENTS.md — Mesa (Manufacturing Execution System)
 
 ## Project Overview
 
-- **Framework**: SvelteKit with TypeScript
-- **Database**: PostgreSQL with Drizzle ORM
-- **UI**: shadcn-svelte + Tailwind CSS v4
-- **Package Manager**: Bun
+SvelteKit 2 + Svelte 5 (Runes) manufacturing execution system. TypeScript, Tailwind CSS v4,
+shadcn-svelte UI components, PostgreSQL via Drizzle ORM. Package manager is **Bun**.
+**No test framework is configured** — do not write tests.
 
----
+## Build / Dev / Lint / Check Commands
 
-## Build, Lint, and Test Commands
+| Command               | Description                                        |
+| --------------------- | -------------------------------------------------- |
+| `bun run dev`         | Start dev server with hot reload (localhost:5173)  |
+| `bun run build`       | Production build (vite + svelte-package + publint) |
+| `bun run preview`     | Preview production build                           |
+| `bun run check`       | Type-check with svelte-check                       |
+| `bun run check:watch` | Type-check in watch mode                           |
+| `bun run lint`        | Prettier check + ESLint                            |
+| `bun run format`      | Auto-format with Prettier                          |
+| `bun run db:push`     | Push Drizzle schema to database                    |
+| `bun run db:generate` | Generate SQL migrations                            |
+| `bun run db:migrate`  | Run pending migrations                             |
+| `bun run db:studio`   | Open Drizzle Studio GUI                            |
+| `bun run db:seed`     | Seed database (`src/lib/server/db/seed.ts`)        |
 
-```bash
-# Development
-bun run dev              # Start development server
-bun run build            # Build for production
-bun run preview          # Preview production build
+**No test command** — project has no test framework.
 
-# Type checking
-bun run check            # One-shot TypeScript check
-bun run check:watch      # Watch mode type checking
+## Project Structure
 
-# Linting & formatting
-bun run lint             # Prettier + ESLint check
-bun run format           # Prettier write (fixes formatting)
-
-# Database
-bun run db:push          # Push schema to DB (no migration files)
-bun run db:generate      # Generate migration files
-bun run db:migrate       # Run migrations
-bun run db:studio        # Open Drizzle Studio
-bun run db:seed          # Seed initial data
+```
+src/
+  app.d.ts                  # Global type declarations (App.Locals)
+  app.html                  # HTML shell
+  hooks.server.ts           # Auth middleware (session validation)
+  lib/
+    index.ts                # Package entry point
+    utils.ts                # cn() utility (clsx + tailwind-merge)
+    utils/                  # Client utilities (print.ts)
+    hooks/                  # Reactive hooks (is-mobile.svelte.ts)
+    components/             # App-level components (kebab-case.svelte)
+      ui/                   # shadcn-svelte primitives (button/, card/, etc.)
+    server/                 # Server-only code
+      auth.ts               # Password hashing, sessions, role guards
+      print.ts              # Server-side PDF label generation
+      db/
+        index.ts            # Drizzle client init
+        schema.ts           # Full DB schema (13 tables, 8 enums)
+        queries.ts          # Shared query functions
+        cache.ts            # In-memory cache layer
+        seed.ts             # Database seeder
+        transformers.ts     # Data transformers
+  routes/
+    +layout.svelte          # Root layout
+    layout.css              # Global Tailwind CSS + shadcn theme vars
+    login/, logout/         # Public auth routes
+    (app)/                  # Authenticated route group
+      admin/                # Products, product-groups, BOM, users
+      planner/              # Work order planning
+      stamping/             # Operator views
+      mpc/                  # Material/production control
+      inventory/            # QR scanning, store management
+      traceability/         # Lot traceability
+      api/                  # REST endpoints (print, export)
 ```
 
-**Running a single test**: No test framework is configured. Tests are not currently part of this project.
+## Conventions
 
----
+| Element               | Convention             | Examples                                            |
+| --------------------- | ---------------------- | --------------------------------------------------- |
+| Files (components)    | `kebab-case.svelte`    | `page-header.svelte`, `status-badge.svelte`         |
+| Files (TS modules)    | `kebab-case.ts`        | `is-mobile.svelte.ts`                               |
+| Route files           | SvelteKit standard     | `+page.svelte`, `+page.server.ts`, `+layout.svelte` |
+| Variables / functions | `camelCase`            | `sheetOpen`, `handlePrintLot()`                     |
+| Classes               | `PascalCase`           | `SimpleCache`                                       |
+| Types / type aliases  | `PascalCase`           | `User`, `LotLabelData`, `NavItem`                   |
+| Constants             | `SCREAMING_SNAKE_CASE` | `SESSION_COOKIE`, `STATUS_COLORS`                   |
+| DB tables / columns   | `snake_case`           | `product_lots`, `wo_number`                         |
+| DB enum values        | `SCREAMING_SNAKE_CASE` | `'RAW_MATERIALS_COIL'`, `'IN_PROGRESS'`             |
 
-## Code Style Guidelines
+### Formatting (Prettier)
 
-### General Principles
+- **Indentation:** Tabs | **Quotes:** Single | **Semicolons:** Always
+- **Trailing commas:** None | **Print width:** 100
+- Plugins: `prettier-plugin-svelte`, `prettier-plugin-tailwindcss`
 
-- **No comments** unless explicitly requested
-- Use Bun, not npm or yarn
-- Server-only code lives in `src/lib/server/` - never import on client
-- Use path aliases: `$lib/`, `$lib/server/`, `$lib/components/`
+### Imports
+
+Order: framework/library → `$lib/...` path aliases → relative imports → type imports.
+
+- **Named imports** for functions, types, DB entities.
+- **Namespace imports** for shadcn-svelte: `import * as Card from '$lib/components/ui/card'`.
+- **Default imports** for standalone Svelte components.
+- **Type-only imports** use `import type { ... }`.
 
 ### TypeScript
 
-- Always use explicit types for function parameters and return types
-- Use `any` sparingly - prefer `unknown` or proper generic types
-- Use TypeScript strict mode (enabled by default)
+- `type` preferred over `interface` (interfaces only in `app.d.ts` and cache).
+- `any` is allowed — ESLint `@typescript-eslint/no-explicit-any` is off.
+- Unused variables are tolerated — `@typescript-eslint/no-unused-vars` is off.
+- Return types explicitly annotated on exported async functions; inferred on internal ones.
+- Type assertions used for form data extraction (`as string`, `as File`).
 
-### Svelte 5 Patterns
+### Svelte 5 (Runes)
 
-Use Svelte 5 runes throughout:
+Use `$state()`, `$derived()`, `$effect()`, `$props()`, `$bindable()`. Do NOT use legacy `let`/`$:` syntax.
 
-```svelte
-<script lang="ts">
-	let { data } = $props<PageProps>();
-	let count = $state(0);
-	let doubled = $derived(count * 2);
+### shadcn-svelte Components
 
-	function increment() {
-		count += 1;
-	}
-</script>
-```
-
-- Use `$props()` for component props
-- Use `$state()` for reactive state
-- Use `$derived()` for computed values
-- Use `$effect()` for side effects (rarely needed)
-- Never use stores, localStorage, or sessionStorage
-
-### Naming Conventions
-
-| Type                    | Convention | Example                      |
-| ----------------------- | ---------- | ---------------------------- |
-| Components              | PascalCase | `StatusBadge.svelte`         |
-| Variables/Functions     | camelCase  | `getUserById`, `isActive`    |
-| Types/Interfaces        | PascalCase | `User`, `WorkOrderInput`     |
-| Database tables/columns | snake_case | `work_orders`, `created_at`  |
-| File names              | kebab-case | `+page.server.ts`, `auth.ts` |
-| CSS classes             | kebab-case | `bg-zinc-100` (Tailwind)     |
-
-### Import Order
-
-1. External libraries (`@sveltejs/kit`, `drizzle-orm`)
-2. Internal server imports (`$lib/server/...`)
-3. Internal lib imports (`$lib/...`)
-4. Relative imports (`../`, `./`)
-5. Type imports (`import type ...`)
-
-```typescript
-import { db } from '$lib/server/db/index';
-import { products } from '$lib/server/db/schema';
-import { eq } from 'drizzle-orm';
-import { fail, error } from '@sveltejs/kit';
-import { requireRole } from '$lib/server/auth';
-import type { Actions, PageServerLoad } from './$types';
-```
+Use compound component pattern via namespace imports. Styling uses `cn()` utility (clsx + tailwind-merge).
 
 ### Error Handling
 
-Use SvelteKit's built-in error handling:
+- **Validation errors:** `return fail(400, { error: 'message', ...fields })`.
+- **HTTP errors:** `error(404, 'Not found')` from `@sveltejs/kit`.
+- **Redirects:** `redirect(303, '/path')`.
+- **DB errors:** try/catch checking PostgreSQL codes (`'23505'` unique, `'23503'` FK); re-throw unexpected errors.
+- **API endpoints:** outer try/catch with `console.error()` + generic 500 response.
+- **Client utils:** return `{ success: boolean; error?: string }` objects.
+- **User feedback:** `svelte-sonner` toast notifications.
 
-```typescript
-import { fail, error, redirect } from '@sveltejs/kit';
+### Exports
 
-// Form validation failures
-return fail(400, { error: 'Invalid input', field: 'code' });
+- Named exports everywhere for functions, constants, DB schema entities.
+- Default exports only for config files and Svelte components.
+- SvelteKit conventions: `export const load`, `export const actions`, `export const POST`.
+- UI barrel files export both short and long names: `export { Root, Root as Card }`.
 
-// Authorization failures
-error(403, 'Forbidden');
+### File Internal Structure
 
-// Redirects (never inside try/catch)
-redirect(303, '/login');
-```
+**`+page.server.ts`:** Imports → `load` function → `actions` object → helper functions.
 
-- Never use try/catch for auth redirects
-- Use try/catch only for expected errors (e.g., database constraints)
-- Return meaningful error messages to users
+**`.svelte` files:** Script (imports → props → state → constants → derived → effects → handlers) → markup → modals/dialogs at end.
 
-### Database (Drizzle ORM)
+### Comments
 
-```typescript
-import { db } from '$lib/server/db/index';
-import { products } from '$lib/server/db/schema';
-import { eq } from 'drizzle-orm';
+- Minimal — code should be self-documenting.
+- Section dividers in long files: `// ─── Section Name ───────────────────`
+- HTML comments in Svelte templates for sections: `<!-- Create Dialog -->`.
+- JSDoc `@type` annotations only in JS config files.
 
-// Queries
-const rows = await db
-	.select({ id: products.id, code: products.code })
-	.from(products)
-	.where(eq(products.id, id));
+### Environment
 
-// Insert
-await db.insert(products).values({ code: 'ABC', category: 'RAW_MATERIALS' });
+- Requires `DATABASE_URL` env var (PostgreSQL connection string).
+- Dark mode enabled by default (via `mode-watcher`).
+- Path aliases: `$lib` → `src/lib/`, `$app`, `$env`.
+- Icons: use `@lucide/svelte` (aliased from `lucide-svelte` in vite config).
 
-// Update
-await db.update(products).set({ code: 'XYZ' }).where(eq(products.id, id));
+### ESLint Configuration
 
-// Delete
-await db.delete(products).where(eq(products.id, id));
-```
+The following rules are **disabled** in `eslint.config.js`:
 
-### Reusable Database Helpers
+| Rule                                   | Why Disabled                  |
+| -------------------------------------- | ----------------------------- |
+| `@typescript-eslint/no-explicit-any`   | `any` allowed for flexibility |
+| `@typescript-eslint/no-unused-vars`    | Unused variables tolerated    |
+| `svelte/require-each-key`              | Not enforced                  |
+| `svelte/no-navigation-without-resolve` | Not enforced                  |
+| `svelte/prefer-writable-derived`       | Not enforced                  |
+| `svelte/no-unused-props`               | Not enforced                  |
+| `svelte/no-unused-svelte-ignore`       | Not enforced                  |
+| `svelte/prefer-svelte-reactivity`      | Legacy code exists            |
 
-There are reusable query and transformation helpers in `src/lib/server/db/`:
+### Tailwind CSS v4
 
-**Queries** (`queries.ts`):
+This project uses **Tailwind CSS v4** (not v3). Key differences:
 
-- `getLotsWithProducts(conditions)` - Product-lot joins with optional filters
-- `getActiveLotsWithProducts()` - Active lots with product info
-- `getWorkOrdersWithDetails(conditions)` - Work orders with product/group details
-- `getStoreInventories(store, status?)` - Inventory records by store
-- `getActiveStoreInventories(store)` - Active inventory for a store
-- `getIssuedQuantitiesByLot()` - Issued quantities for stock calculation
-- `getProductsByCategory(category)` - Products by category (cached, 5 min TTL)
-- `getAllProducts()` - All products (cached)
-- `getProductGroups()` - All product groups (cached)
-- `getUserById(id)`, `getUserName(id)`, `getUsersMap()` - User lookups
-- `getWorkOrderOutputsWithDetails(woTypes)` - Stamping outputs with WO details
-- `getWorkOrdersWithDetails(conditions)` - Work orders with product/group details
-- `getWorkOrdersByTypes(types, excludeDraft)` - Work orders filtered by type(s)
-- `getRepairsWithDetails()` - Repair records with WO and product details
+- No `tailwind.config.js` — styles defined in `src/routes/layout.css`
+- Theme variables in CSS: `@theme { ... }`
+- Use `@import "tailwindcss"` in layout.css
+- Plugin: `@tailwindcss/vite` for Vite integration
 
-**Transformers** (`transformers.ts`):
+### Database
 
-- `aggregateStockByProduct(lots, products, issuedQuantities)` - Calculate stock levels
-- `aggregateInventoryStockByProduct(inventories, products)` - Aggregate inventory stock
-- `buildLotsByProductMap(lots)` - Group lots by product
-- `groupInventoriesByProduct(inventories)` - Group inventory records
-
-**Caching** (`cache.ts`):
-
-- Product and product group queries are cached for 5 minutes
-- Use `productCache.delete('all')` to invalidate product cache after mutations
-- Use `productGroupCache.delete('all')` to invalidate group cache
-
-Example usage:
-
-```typescript
-import { getProductsByCategory, getActiveStoreInventories } from '$lib/server/db/queries';
-import { aggregateInventoryStockByProduct } from '$lib/server/db/transformers';
-
-export const load = async () => {
-	const [products, inventories] = await Promise.all([
-		getProductsByCategory('FINISH_GOODS'),
-		getActiveStoreInventories('PC_STORE')
-	]);
-
-	const { stock, lotsByProduct } = aggregateInventoryStockByProduct(inventories, products);
-	return { stock, lotsByProduct };
-};
-```
-
-### Auth & Permissions
-
-- Auth uses custom session-based auth (sessions table)
-- Use `requireRole(locals, ...roles)` for authorization checks
-- Roles: `ADMIN`, `PLANNER`, `MPC`, `STAMPING`, `INVENTORY`, `DELIVERY`
-- Permissions stored as JSONB in `users.permissions` field (`["*"]` for admin)
-
-```typescript
-import { requireRole } from '$lib/server/auth';
-
-export const load = async ({ locals }) => {
-	requireRole(locals, 'ADMIN'); // Redirects to /login if not authenticated
-	// ...
-};
-```
-
-### Route Conventions
-
-- `+layout.server.ts` - Protected routes with auth guard
-- `+page.server.ts` - Page data and form actions
-- `+page.svelte` - UI component
-- Use route groups: `(app)/`, `(auth)/`, `admin/`, `planner/`, `mpc/`, `stamping/`, `inventory/`, `delivery/`
-
-### Form Actions
-
-```typescript
-export const actions: Actions = {
-	create: async ({ request, locals }) => {
-		requireRole(locals, 'ADMIN');
-		const data = await request.formData();
-		const code = String(data.get('code') ?? '').trim();
-
-		if (!code) {
-			return fail(400, { error: 'Code is required', action: 'create' });
-		}
-
-		await db.insert(products).values({ code });
-		return { success: true };
-	}
-};
-```
-
-### UI Components
-
-- Use shadcn-svelte components from `src/lib/components/ui/`
-- Use Tailwind CSS for styling
-- Use `cn()` utility for class merging:
-
-```typescript
-import { cn } from '$lib/utils';
-
-<div class={cn('base-class', condition && 'conditional-class')}>
-```
-
-### Database Schema Location
-
-Single schema file: `src/lib/server/db/schema.ts`
-
-### Key Production Flow
-
-```
-Supplier → [MPC receive] → product_lots (PURCHASED)
-  → [MPC issue] → WO BLANKING → [STAMPING achievement] → product_lots BLANKING
-  → [MPC issue] → WO STAMPING → [STAMPING achievement]
-    ├─ SINGLE_PARTS → LINE_STORE → [INVENTORY issue] → WO WELDING → [DELIVERY receipt] → PC_STORE
-    └─ FINISH_GOODS → PC_STORE → [DELIVERY split] → [DELIVERY shipment] → SHIPPED
-```
-
-### Product Categories
-
-- `RAW_MATERIALS_COIL`, `BLANKING`, `BLANKING_SEPARATING`, `SHEET`, `SHEET_SEPARATING`
-- `STANDARD_PARTS`
-- `SINGLE_PARTS` - goes to LINE_STORE
-- `FINISH_GOODS` - goes to PC_STORE
-
-### Work Order Status Flow
-
-`DRAFT` → `CONFIRMING` → `IN_PROGRESS` → `COMPLETED` | `CANCELLED` (from DRAFT only)
-
----
-
-## Before Submitting Changes
-
-Always run:
-
-```bash
-bun run check    # TypeScript check
-bun run lint     # Lint check
-```
-
-Fix any errors before completing the task.
+- ORM: **Drizzle ORM** with PostgreSQL
+- Migrations: `bun run db:generate` → `bun run db:migrate`
+- Studio: `bun run db:studio` (browser GUI at localhost:4983)
+- Seeding: `bun run db:seed` runs `src/lib/server/db/seed.ts`

@@ -34,39 +34,39 @@
 
 <PageHeader breadcrumbs={[{ label: 'Inventory' }, { label: 'LINE Store' }]} />
 
-<div class="flex flex-1 flex-col gap-6 p-4">
+<div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
 	<!-- Stats -->
-	<div class="grid grid-cols-3 gap-4">
+	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 		<Card.Root>
-			<Card.Content class="flex items-center gap-4 p-4">
-				<div class="rounded-lg bg-primary/10 p-2.5">
-					<Package class="h-5 w-5 text-primary" />
+			<Card.Content class="flex items-center gap-4 p-6">
+				<div class="rounded-lg bg-indigo-50 p-3 dark:bg-indigo-950">
+					<Package class="h-5 w-5 text-indigo-600" />
 				</div>
 				<div>
-					<p class="text-2xl font-bold">{totalProducts}</p>
-					<p class="text-xs text-muted-foreground">Products</p>
+					<p class="text-2xl font-bold tracking-tight">{totalProducts}</p>
+					<p class="text-sm text-muted-foreground">Products</p>
 				</div>
 			</Card.Content>
 		</Card.Root>
 		<Card.Root>
-			<Card.Content class="flex items-center gap-4 p-4">
-				<div class="rounded-lg bg-amber-500/10 p-2.5">
+			<Card.Content class="flex items-center gap-4 p-6">
+				<div class="rounded-lg bg-amber-50 p-3 dark:bg-amber-950">
 					<Warehouse class="h-5 w-5 text-amber-600" />
 				</div>
 				<div>
-					<p class="text-2xl font-bold">{totalQty.toLocaleString()}</p>
-					<p class="text-xs text-muted-foreground">Total Qty</p>
+					<p class="text-2xl font-bold tracking-tight">{totalQty.toLocaleString()}</p>
+					<p class="text-sm text-muted-foreground">Total Qty</p>
 				</div>
 			</Card.Content>
 		</Card.Root>
 		<Card.Root>
-			<Card.Content class="flex items-center gap-4 p-4">
-				<div class="rounded-lg bg-green-500/10 p-2.5">
+			<Card.Content class="flex items-center gap-4 p-6">
+				<div class="rounded-lg bg-green-50 p-3 dark:bg-green-950">
 					<Layers class="h-5 w-5 text-green-600" />
 				</div>
 				<div>
-					<p class="text-2xl font-bold">{totalLots}</p>
-					<p class="text-xs text-muted-foreground">Active Lots</p>
+					<p class="text-2xl font-bold tracking-tight">{totalLots}</p>
+					<p class="text-sm text-muted-foreground">Active Lots</p>
 				</div>
 			</Card.Content>
 		</Card.Root>

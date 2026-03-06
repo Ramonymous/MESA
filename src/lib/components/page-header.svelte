@@ -11,7 +11,7 @@
 </script>
 
 <header
-	class="relative sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 overflow-hidden border-b bg-background px-4 dark:after:absolute dark:after:inset-0 dark:after:-z-10 dark:after:bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(99,102,241,0.08),transparent)]"
+	class="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 overflow-hidden border-b bg-background px-4 dark:after:absolute dark:after:inset-0 dark:after:-z-10 dark:after:bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(99,102,241,0.08),transparent)]"
 >
 	<Sidebar.Trigger class="-ms-1" />
 	<Separator orientation="vertical" class="me-2 h-4" />

@@ -158,9 +158,9 @@
 		<BackgroundBeams />
 	</div>
 	<!-- Greeting -->
-	<div>
+	<div class="space-y-1">
 		<h1 class="text-2xl font-bold tracking-tight">Welcome back, {user.name}</h1>
-		<p class="mt-1 text-sm text-muted-foreground">
+		<p class="text-sm text-muted-foreground">
 			{user.role === 'ADMIN' ? 'Administrator Dashboard' : `Role: ${user.role}`}
 		</p>
 	</div>
@@ -170,15 +170,15 @@
 		{#each statCards as card}
 			<a href={card.href}>
 				<Card.Root
-					class="transition-all hover:border-primary/50 hover:shadow-md dark:hover:border-indigo-500/30 dark:hover:shadow-[0_0_25px_-5px_rgba(99,102,241,0.15)]"
+					class="transition-all hover:border-primary/50 hover:shadow-md dark:hover:border-indigo-500/30 dark:hover:shadow-[0_0_20px_-5px_rgba(99,102,241,0.2)]"
 				>
-					<Card.Content class="flex items-center gap-4 p-4">
-						<div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg {card.bg}">
+					<Card.Content class="flex items-center gap-4 p-6">
+						<div class="rounded-lg {card.bg} p-3">
 							<card.icon class="h-5 w-5 {card.color}" />
 						</div>
-						<div class="min-w-0">
-							<p class="text-2xl font-bold tabular-nums {card.color}">{stats[card.key]}</p>
-							<p class="truncate text-xs text-muted-foreground">{card.label}</p>
+						<div>
+							<p class="text-2xl font-bold tracking-tight">{stats[card.key]}</p>
+							<p class="text-sm text-muted-foreground">{card.label}</p>
 						</div>
 					</Card.Content>
 				</Card.Root>

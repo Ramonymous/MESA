@@ -33,39 +33,39 @@
 
 <PageHeader breadcrumbs={[{ label: 'Inventory' }, { label: 'Scan Receipt' }]} />
 
-<div class="flex flex-1 flex-col gap-6 p-4">
+<div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
 	<!-- Stats -->
-	<div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
+	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 		<Card.Root>
-			<Card.Content class="flex items-center gap-4 p-4">
-				<div class="rounded-lg bg-amber-500/10 p-2.5">
+			<Card.Content class="flex items-center gap-4 p-6">
+				<div class="rounded-lg bg-amber-50 p-3 dark:bg-amber-950">
 					<Clock class="h-5 w-5 text-amber-600" />
 				</div>
 				<div>
-					<p class="text-2xl font-bold">{data.pending.length}</p>
-					<p class="text-xs text-muted-foreground">Pending</p>
+					<p class="text-2xl font-bold tracking-tight">{data.pending.length}</p>
+					<p class="text-sm text-muted-foreground">Pending</p>
 				</div>
 			</Card.Content>
 		</Card.Root>
 		<Card.Root>
-			<Card.Content class="flex items-center gap-4 p-4">
-				<div class="rounded-lg bg-blue-500/10 p-2.5">
+			<Card.Content class="flex items-center gap-4 p-6">
+				<div class="rounded-lg bg-blue-50 p-3 dark:bg-blue-950">
 					<PackageOpen class="h-5 w-5 text-blue-600" />
 				</div>
 				<div>
-					<p class="text-2xl font-bold">{pendingLineStore.length}</p>
-					<p class="text-xs text-muted-foreground">LINE Store</p>
+					<p class="text-2xl font-bold tracking-tight">{pendingLineStore.length}</p>
+					<p class="text-sm text-muted-foreground">LINE Store</p>
 				</div>
 			</Card.Content>
 		</Card.Root>
 		<Card.Root>
-			<Card.Content class="flex items-center gap-4 p-4">
-				<div class="rounded-lg bg-green-500/10 p-2.5">
+			<Card.Content class="flex items-center gap-4 p-6">
+				<div class="rounded-lg bg-green-50 p-3 dark:bg-green-950">
 					<PackageOpen class="h-5 w-5 text-green-600" />
 				</div>
 				<div>
-					<p class="text-2xl font-bold">{pendingPcStore.length}</p>
-					<p class="text-xs text-muted-foreground">PC Store</p>
+					<p class="text-2xl font-bold tracking-tight">{pendingPcStore.length}</p>
+					<p class="text-sm text-muted-foreground">PC Store</p>
 				</div>
 			</Card.Content>
 		</Card.Root>
@@ -75,9 +75,9 @@
 	<Card.Root>
 		<Card.Header>
 			<div class="flex items-center justify-between">
-				<div>
-					<Card.Title class="flex items-center gap-2">
-						<ScanBarcode class="h-5 w-5" />
+				<div class="space-y-1">
+					<Card.Title class="flex items-center gap-2 text-base">
+						<ScanBarcode class="h-4 w-4" />
 						Scan Lot
 					</Card.Title>
 					<Card.Description>
@@ -116,7 +116,7 @@
 			{/if}
 
 			<form method="POST" action="?/scan" use:enhance class="mt-3 flex items-end gap-2">
-				<div class="flex-1 space-y-1.5">
+				<div class="flex-1 space-y-2">
 					<Label for="lot-input">Lot Number</Label>
 					<Input
 						id="lot-input"
@@ -193,9 +193,14 @@
 	{:else}
 		<Card.Root>
 			<Card.Content class="py-12">
-				<div class="flex flex-col items-center gap-2 text-muted-foreground">
-					<ScanBarcode class="h-8 w-8 opacity-40" />
-					<p class="text-sm">No pending items. Scan a lot to get started.</p>
+				<div class="flex flex-col items-center justify-center gap-3 text-center">
+					<div class="rounded-full bg-muted p-4">
+						<ScanBarcode class="h-8 w-8 text-muted-foreground" />
+					</div>
+					<div class="space-y-1">
+						<p class="text-sm font-medium text-muted-foreground">No pending items</p>
+						<p class="text-xs text-muted-foreground/80">Scan a lot to get started</p>
+					</div>
 				</div>
 			</Card.Content>
 		</Card.Root>

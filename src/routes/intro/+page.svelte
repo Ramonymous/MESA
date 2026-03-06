@@ -40,7 +40,7 @@
 			{#if showContent}
 				<div in:scale={{ duration: 800, start: 0.8 }} class="mb-4">
 					<h1
-						class="bg-gradient-to-r from-sky-400 via-purple-400 to-cyan-400 bg-clip-text text-6xl font-bold tracking-tight text-transparent drop-shadow-lg sm:text-7xl md:text-8xl lg:text-9xl"
+						class="bg-linear-to-r from-sky-400 via-purple-400 to-cyan-400 bg-clip-text text-6xl font-bold tracking-tight text-transparent drop-shadow-lg sm:text-7xl md:text-8xl lg:text-9xl"
 					>
 						MESA
 					</h1>
@@ -56,7 +56,7 @@
 				<div in:scale={{ duration: 400, start: 0.9 }}>
 					<Button
 						onclick={handleContinue}
-						class="h-12 min-w-[160px] border border-purple-500 bg-gradient-to-r from-purple-600 to-cyan-600 px-8 text-base text-white backdrop-blur-sm transition-all duration-300 hover:scale-105 hover:from-purple-500 hover:to-cyan-500 sm:h-14 sm:min-w-[200px] sm:px-10 sm:text-lg"
+						class="h-12 min-w-[160px] border border-purple-500 bg-linear-to-r from-purple-600 to-cyan-600 px-8 text-base text-white backdrop-blur-sm transition-all duration-300 hover:scale-105 hover:from-purple-500 hover:to-cyan-500 sm:h-14 sm:min-w-[200px] sm:px-10 sm:text-lg"
 					>
 						Continue
 					</Button>

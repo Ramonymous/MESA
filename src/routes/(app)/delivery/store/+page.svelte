@@ -58,39 +58,39 @@
 
 <PageHeader breadcrumbs={[{ label: 'Delivery' }, { label: 'PC Store' }]} />
 
-<div class="flex flex-1 flex-col gap-6 p-4">
+<div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
 	<!-- Stats -->
-	<div class="grid grid-cols-3 gap-4">
+	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 		<Card.Root>
-			<Card.Content class="flex items-center gap-4 p-4">
-				<div class="rounded-lg bg-amber-500/10 p-2.5">
+			<Card.Content class="flex items-center gap-4 p-6">
+				<div class="rounded-lg bg-amber-50 p-3 dark:bg-amber-950">
 					<Clock class="h-5 w-5 text-amber-600" />
 				</div>
 				<div>
-					<p class="text-2xl font-bold">{pending.length}</p>
-					<p class="text-xs text-muted-foreground">Pending</p>
+					<p class="text-2xl font-bold tracking-tight">{pending.length}</p>
+					<p class="text-sm text-muted-foreground">Pending</p>
 				</div>
 			</Card.Content>
 		</Card.Root>
 		<Card.Root>
-			<Card.Content class="flex items-center gap-4 p-4">
-				<div class="rounded-lg bg-primary/10 p-2.5">
-					<Package class="h-5 w-5 text-primary" />
+			<Card.Content class="flex items-center gap-4 p-6">
+				<div class="rounded-lg bg-indigo-50 p-3 dark:bg-indigo-950">
+					<Package class="h-5 w-5 text-indigo-600" />
 				</div>
 				<div>
-					<p class="text-2xl font-bold">{totalActive}</p>
-					<p class="text-xs text-muted-foreground">Active Lots</p>
+					<p class="text-2xl font-bold tracking-tight">{totalActive}</p>
+					<p class="text-sm text-muted-foreground">Active Lots</p>
 				</div>
 			</Card.Content>
 		</Card.Root>
 		<Card.Root>
-			<Card.Content class="flex items-center gap-4 p-4">
-				<div class="rounded-lg bg-green-500/10 p-2.5">
+			<Card.Content class="flex items-center gap-4 p-6">
+				<div class="rounded-lg bg-green-50 p-3 dark:bg-green-950">
 					<Warehouse class="h-5 w-5 text-green-600" />
 				</div>
 				<div>
-					<p class="text-2xl font-bold">{totalQty.toLocaleString()}</p>
-					<p class="text-xs text-muted-foreground">Total Qty</p>
+					<p class="text-2xl font-bold tracking-tight">{totalQty.toLocaleString()}</p>
+					<p class="text-sm text-muted-foreground">Total Qty</p>
 				</div>
 			</Card.Content>
 		</Card.Root>
@@ -100,9 +100,9 @@
 	<Card.Root>
 		<Card.Header>
 			<div class="flex items-center justify-between">
-				<div>
-					<Card.Title class="flex items-center gap-2">
-						<ScanBarcode class="h-5 w-5" />
+				<div class="space-y-1">
+					<Card.Title class="flex items-center gap-2 text-base">
+						<ScanBarcode class="h-4 w-4" />
 						Scan to PC Store
 					</Card.Title>
 					<Card.Description>Only FINISH_GOODS can be received to PC Store</Card.Description>
@@ -133,7 +133,7 @@
 			{/if}
 
 			<form method="POST" action="?/scan" use:enhance class="mt-3 flex items-end gap-2">
-				<div class="flex-1 space-y-1.5">
+				<div class="flex-1 space-y-2">
 					<Label for="lot-input">Lot Number</Label>
 					<Input
 						id="lot-input"
@@ -272,9 +272,11 @@
 					{:else}
 						<Table.Row>
 							<Table.Cell colspan={4} class="h-24 text-center">
-								<div class="flex flex-col items-center gap-2 text-muted-foreground">
-									<Warehouse class="h-8 w-8 opacity-40" />
-									<p>PC Store is empty.</p>
+								<div class="flex flex-col items-center justify-center gap-3">
+									<div class="rounded-full bg-muted p-4">
+										<Warehouse class="h-8 w-8 text-muted-foreground" />
+									</div>
+									<p class="text-sm font-medium text-muted-foreground">PC Store is empty</p>
 								</div>
 							</Table.Cell>
 						</Table.Row>

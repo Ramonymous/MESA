@@ -114,13 +114,15 @@
 	<!-- Search -->
 	<Card.Root>
 		<Card.Header>
-			<Card.Title class="flex items-center gap-2">
-				<Search class="h-5 w-5" />
-				Traceability Search
-			</Card.Title>
-			<Card.Description>
-				Trace finished goods from delivery back to raw material receipt
-			</Card.Description>
+			<div class="space-y-1">
+				<Card.Title class="flex items-center gap-2 text-base">
+					<Search class="h-4 w-4" />
+					Traceability Search
+				</Card.Title>
+				<Card.Description>
+					Trace finished goods from delivery back to raw material receipt
+				</Card.Description>
+			</div>
 		</Card.Header>
 		<Card.Content>
 			<form
@@ -158,14 +160,16 @@
 		{#each data.results as result}
 			<Card.Root>
 				<Card.Header class="bg-muted/50">
-					<Card.Title class="flex items-center gap-3">
-						<Package class="h-5 w-5" />
-						<span class="font-mono">{result.lot_number}</span>
-						<StatusBadge status={result.product_category} />
-					</Card.Title>
-					<Card.Description>
-						{result.product_code} &middot; Qty: {result.quantity}
-					</Card.Description>
+					<div class="space-y-1">
+						<Card.Title class="flex items-center gap-3 text-base">
+							<Package class="h-4 w-4" />
+							<span class="font-mono">{result.lot_number}</span>
+							<StatusBadge status={result.product_category} />
+						</Card.Title>
+						<Card.Description>
+							{result.product_code} &middot; Qty: {result.quantity}
+						</Card.Description>
+					</div>
 				</Card.Header>
 
 				<Card.Content class="pt-6">
@@ -383,11 +387,13 @@
 	{#if data.results.length === 0 && !data.error}
 		<Card.Root>
 			<Card.Header>
-				<Card.Title class="flex items-center gap-2">
-					<Package class="h-5 w-5" />
-					Finished Goods Lots
-				</Card.Title>
-				<Card.Description>Click any lot to trace its full journey</Card.Description>
+				<div class="space-y-1">
+					<Card.Title class="flex items-center gap-2 text-base">
+						<Package class="h-4 w-4" />
+						Finished Goods Lots
+					</Card.Title>
+					<Card.Description>Click any lot to trace its full journey</Card.Description>
+				</div>
 			</Card.Header>
 			<Card.Content>
 				<div class="overflow-x-auto">

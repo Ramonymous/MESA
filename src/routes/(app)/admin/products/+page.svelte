@@ -137,8 +137,8 @@
 
 <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
 	<div class="flex items-center justify-between gap-4">
-		<div>
-			<h2 class="text-lg font-semibold tracking-tight">Products</h2>
+		<div class="space-y-1">
+			<h1 class="text-2xl font-bold tracking-tight">Products</h1>
 			<p class="text-sm text-muted-foreground">
 				{filteredProducts.length}{activeTab !== 'all' ? ` of ${data.products.length}` : ''} products
 			</p>

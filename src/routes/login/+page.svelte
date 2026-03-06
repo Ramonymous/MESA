@@ -12,7 +12,7 @@
 </svelte:head>
 
 <div
-	class="relative flex min-h-screen items-center justify-center overflow-hidden bg-neutral-950 bg-white dark:bg-neutral-950"
+	class="relative flex min-h-screen items-center justify-center overflow-hidden bg-white dark:bg-neutral-950"
 >
 	<!-- Animated background beams (CSS only, dark mode) -->
 	<div class="pointer-events-none absolute inset-0 hidden overflow-hidden dark:block">
@@ -85,12 +85,12 @@
 			<!-- Logo & Title -->
 			<div class="mb-8 text-center">
 				<div
-					class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 shadow-lg shadow-indigo-500/25"
+					class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-linear-to-br from-sky-500 to-indigo-600 shadow-lg shadow-indigo-500/25"
 				>
 					<Factory class="h-7 w-7 text-white" />
 				</div>
 				<h1
-					class="bg-gradient-to-b from-neutral-700 to-neutral-900 bg-clip-text text-3xl font-bold tracking-tight text-transparent dark:from-neutral-100 dark:to-neutral-400"
+					class="bg-linear-to-b from-neutral-700 to-neutral-900 bg-clip-text text-3xl font-bold tracking-tight text-transparent dark:from-neutral-100 dark:to-neutral-400"
 				>
 					MESA
 				</h1>
@@ -158,7 +158,7 @@
 				<button
 					type="submit"
 					disabled={loading}
-					class="group/btn relative mt-2 flex h-11 w-full items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 text-sm font-medium text-white shadow-lg shadow-indigo-500/25 transition-all hover:shadow-indigo-500/40 disabled:opacity-50"
+					class="group/btn relative mt-2 flex h-11 w-full items-center justify-center rounded-lg bg-linear-to-br from-sky-500 to-indigo-600 text-sm font-medium text-white shadow-lg shadow-indigo-500/25 transition-all hover:shadow-indigo-500/40 disabled:opacity-50"
 				>
 					{#if loading}
 						<svg class="h-5 w-5 animate-spin" viewBox="0 0 24 24" fill="none">
@@ -180,10 +180,10 @@
 						Sign in
 					{/if}
 					<span
-						class="absolute inset-x-0 -bottom-px block h-px w-full bg-gradient-to-r from-transparent via-cyan-400 to-transparent opacity-0 transition duration-500 group-hover/btn:opacity-100"
+						class="absolute inset-x-0 -bottom-px block h-px w-full bg-linear-to-r from-transparent via-cyan-400 to-transparent opacity-0 transition duration-500 group-hover/btn:opacity-100"
 					></span>
 					<span
-						class="absolute inset-x-10 -bottom-px mx-auto block h-px w-1/2 bg-gradient-to-r from-transparent via-indigo-400 to-transparent opacity-0 blur-sm transition duration-500 group-hover/btn:opacity-100"
+						class="absolute inset-x-10 -bottom-px mx-auto block h-px w-1/2 bg-linear-to-r from-transparent via-indigo-400 to-transparent opacity-0 blur-sm transition duration-500 group-hover/btn:opacity-100"
 					></span>
 				</button>
 			</form>
